@@ -17,45 +17,42 @@
   <a href=".github/SECURITY.md">Security</a>
 </p>
 
-Heartwire sends your heart rate to VRChat over OSC. It reads a Bluetooth chest strap or watch directly, a Raspberry Pi Pico W over USB, HTTP posts from another app, or a Pulsoid widget.
+Sends your heart rate to VRChat over OSC from a Bluetooth chest strap or watch, a Raspberry Pi Pico W over USB, HTTP POSTs, or a Pulsoid widget.
 
-Heavily inspired by [hr-osc](https://github.com/kamyu1537/hr-osc) by kamyu. Heartwire is written from scratch, but the window, the settings and the OSC parameter names match hr-osc's, so avatars built for hr-osc work unchanged.
+Inspired by kamyu's [hr-osc](https://github.com/kamyu1537/hr-osc) and written from scratch, keeping the same layout, settings, and OSC parameter names so existing hr-osc avatars work as-is.
 
 ## Install
 
-On Windows, run `heartwire-<version>-win-x64-setup.exe` from the [latest release](https://github.com/RealWhyKnot/heartwire/releases/latest). It installs for your account only and doesn't need admin rights. For a portable copy, or on Linux and macOS, unpack the archive for your system and run `heartwire.exe` (or `heartwire`).
+- Windows: run `heartwire-<version>-win-x64-setup.exe` from the [latest release](https://github.com/RealWhyKnot/heartwire/releases/latest) (per-user install, no admin prompt), or unzip the portable archive and run `heartwire.exe`.
+- Linux and macOS: extract the release archive and run `heartwire`.
 
-The app offers to update itself when a new release is out. Stable builds only move to stable releases, and betas take whichever is newest. You can turn the check off under Settings > General.
+Heartwire checks for updates automatically (toggle under **Settings > General**; stable tracks stable releases, beta tracks whichever is newest). If hr-osc was installed on your PC, Heartwire offers to import its settings on first launch. Close hr-osc first if you use HTTP mode, since both listen on port 8080.
 
-If hr-osc has been used on this computer, Heartwire offers to import its settings the first time it starts. Close hr-osc first, since both want port 8080 in HTTP mode.
-
-Settings and the log live in `%APPDATA%\heartwire` on Windows, `~/.config/heartwire` on Linux and `~/Library/Application Support/heartwire` on macOS.
+Settings and logs live in `%APPDATA%\heartwire` (Windows), `~/.config/heartwire` (Linux), or `~/Library/Application Support/heartwire` (macOS).
 
 ## Heart rate sources
 
-Pick one under Settings > General > Service Type. The Home tab shows the reading and which device it came from, and the taskbar icon beats along with it.
+Pick a source under **Settings > General > Service Type**. The Home tab shows live BPM and the active device, and the taskbar icon beats in sync.
 
-| Service | Reads from |
+| Service | Source |
 |---|---|
-| Auto (default) | The Pico if one is plugged in, otherwise the computer's Bluetooth |
-| Bluetooth | Any strap or watch broadcasting the standard heart rate service (`0x180D`) |
-| Pico (USB) | A Pico W or Pico 2 W running the firmware in `firmware/` |
-| HTTP | A POST holding a bare number, sent to port 8080 |
-| Pulsoid / Stromno | A Pulsoid widget ID |
+| Auto (default) | Pico W if plugged in, otherwise Bluetooth |
+| Bluetooth | Any strap or watch with the standard heart rate service (`0x180D`) |
+| Pico (USB) | Pico W or Pico 2 W running the firmware in `firmware/` |
+| HTTP | Bare BPM number POSTed to port 8080 |
+| Pulsoid / Stromno | Pulsoid widget ID |
 
 ### Bluetooth
 
-Settings > Bluetooth lists every heart rate device in range. "Any heart rate device" takes the strongest one, or you can pick one. A strap only takes one connection at a time, so it won't show up while a phone or a Pico is connected to it.
+**Settings > Bluetooth** lists nearby heart rate devices. Pick a specific device or leave it on "Any heart rate device" to use the strongest signal. Most straps allow one connection at a time, so disconnect your phone or Pico if yours doesn't show up.
 
-### Pico W
+### Pico W (for PCs without Bluetooth)
 
-For computers without Bluetooth, a Pico W reads the strap and passes readings over USB.
+1. Hold BOOTSEL while plugging the board in and copy MicroPython (`.uf2` for [Pico 2 W](https://micropython.org/download/RPI_PICO2_W/) or [Pico W](https://micropython.org/download/RPI_PICO_W/)) onto the `RPI-RP2` drive.
+2. In **Settings > Pico**, click **Install Firmware** (enter part of your strap's name in **Strap Name** first if multiple straps are nearby).
+3. Put the strap on; the board's LED lights up once connected.
 
-1. Hold BOOTSEL while you plug the board in, then copy the MicroPython `.uf2` for your board ([Pico 2 W](https://micropython.org/download/RPI_PICO2_W/) or [Pico W](https://micropython.org/download/RPI_PICO_W/)) to the `RPI-RP2` drive.
-2. Click Install Firmware under Settings > Pico. If more than one strap is nearby, type part of its name in Strap Name first.
-3. Put the strap on. The board's LED lights up when it connects.
-
-On Linux, your account needs serial port access: `sudo usermod -a -G dialout $USER`, then log out and back in.
+On Linux, grant serial access with `sudo usermod -a -G dialout $USER`, then log out and back in.
 
 ### HTTP
 
@@ -63,39 +60,38 @@ On Linux, your account needs serial port access: `sudo usermod -a -G dialout $US
 curl -X POST -d '60' http://localhost:8080
 ```
 
-The server listens on every network interface, so a phone app on the same network can post to your computer.
+Listens on all network interfaces so apps on your phone can post over LAN.
 
-## VRChat parameters
+## VRChat OSC parameters
+
+Sent to `127.0.0.1:9000` by default; both names can be changed under **Settings > Parameters**.
 
 | Parameter | Type | Value |
 |---|---|---|
-| `hr_connected` | Bool | True while readings arrive, false after Connected Timeout seconds without one |
-| `hr_percent` | Float | Heart rate divided by Max Heart Rate, from 0 to 1 |
+| `hr_connected` | Bool | `true` while readings arrive; `false` after Connected Timeout seconds |
+| `hr_percent` | Float | BPM divided by Max Heart Rate (`0` to `1`) |
 
-You can rename both under Settings > Parameters. OSC goes to `127.0.0.1:9000` by default.
+## SteamVR and startup
 
-## SteamVR and start-up
-
-Both options are under Settings > General. "Start with SteamVR" (Windows) launches Heartwire with SteamVR and adds a heart icon to the dashboard that shows your heart rate and its source. If SteamVR started Heartwire, Heartwire closes when SteamVR closes. A copy you opened yourself keeps running. "Start at login" opens the app minimized when you sign in.
+Under **Settings > General**:
+- "Start with SteamVR" (Windows) launches Heartwire alongside SteamVR, adds a dashboard heart icon with live BPM and source, and closes Heartwire when SteamVR exits (unless you opened it manually).
+- "Start at login" launches Heartwire minimized when you sign in.
 
 ## Building
+
+Requires Rust 1.100 (`rust-toolchain.toml` selects it via rustup):
 
 ```bash
 cargo build --release
 ```
 
-You need Rust 1.100 (`rust-toolchain.toml` selects it if you use rustup).
+Platform requirements:
+- Windows: Visual Studio C++ build tools and Windows SDK (plus [NSIS](https://nsis.sourceforge.io) 3 for the setup exe).
+- Linux: `pkg-config libudev-dev libdbus-1-dev libssl-dev libfontconfig1-dev libxkbcommon-dev`.
+- macOS: Xcode command line tools.
 
-- **Windows:** the Visual Studio C++ build tools and the Windows SDK. The build uses the SDK's resource compiler to embed the icon and version. Building the setup exe also needs [NSIS](https://nsis.sourceforge.io) 3.
-- **Linux:** `pkg-config libudev-dev libdbus-1-dev libssl-dev libfontconfig1-dev libxkbcommon-dev`.
-- **macOS:** Xcode command line tools.
-
-[CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs and how the code is laid out.
-
-## Bug reports and changes
-
-Open an [issue](https://github.com/RealWhyKnot/heartwire/issues/new) for bugs and ideas. Please don't send a pull request without talking to me first. [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for layout and CI checks. Open an [issue](https://github.com/RealWhyKnot/heartwire/issues/new) before sending a PR.
 
 ## License
 
-Heartwire's own code is GPL-3.0-or-later, see [LICENSE](LICENSE). It uses Slint under GPL-3.0, so a built copy of the app is distributed under GPL-3.0. The font and icon licences are in [NOTICE.md](NOTICE.md).
+GPL-3.0-or-later for Heartwire's source ([LICENSE](LICENSE)). Built binaries link Slint under GPL-3.0, so distributed builds are GPL-3.0. Font and icon licenses are in [NOTICE.md](NOTICE.md).
