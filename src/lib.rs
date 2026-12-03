@@ -1,4 +1,5 @@
 mod app;
+mod atomic_fs;
 mod config;
 mod engine;
 mod heart_rate;

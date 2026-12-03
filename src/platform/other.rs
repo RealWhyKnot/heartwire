@@ -57,7 +57,7 @@ pub(crate) fn set_autostart(command: Option<&str>) -> Result<(), String> {
                     )
                 })?;
             }
-            std::fs::write(&path, render(command)).map_err(|e| {
+            crate::atomic_fs::write(&path, render(command).as_bytes()).map_err(|e| {
                 format!(
                     "write autostart entry {}: {e}. Check that the folder is writable.",
                     path.display()

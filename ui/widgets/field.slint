@@ -6,23 +6,23 @@ export component Field inherits Rectangle {
     in property <bool> number;
     callback edited(string);
     height: 24px;
-    border-radius: 2px;
+    border-radius: Theme.radius-xs;
     background: Theme.input;
     if root.text == "": placeholder-label := Text {
-        x: 8px;
-        width: parent.width - 16px;
+        x: Theme.space-md;
+        width: parent.width - 2 * Theme.space-md;
         height: parent.height;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         color: Theme.gray-600;
         text: root.placeholder;
     }
     input := TextInput {
-        x: 8px;
-        width: parent.width - 16px;
+        x: Theme.space-md;
+        width: parent.width - 2 * Theme.space-md;
         height: parent.height;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         color: Theme.gray-400;
         single-line: true;
         selection-background-color: Theme.selection;

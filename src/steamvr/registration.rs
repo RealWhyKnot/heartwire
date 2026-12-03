@@ -37,7 +37,7 @@ pub(super) fn write_files(data_dir: &Path) -> Result<(PathBuf, PathBuf), String>
     let beside = exe.parent().map(Path::to_path_buf);
     let attempt = |dir: &Path, relative: bool| -> std::io::Result<(PathBuf, PathBuf)> {
         let icon = dir.join(ICON);
-        std::fs::write(&icon, ICON_BYTES)?;
+        crate::atomic_fs::write(&icon, ICON_BYTES)?;
         let (binary, image) = if relative {
             (
                 exe.file_name()
@@ -50,7 +50,7 @@ pub(super) fn write_files(data_dir: &Path) -> Result<(PathBuf, PathBuf), String>
             (exe.display().to_string(), icon.display().to_string())
         };
         let path = dir.join(MANIFEST);
-        std::fs::write(&path, manifest(&binary, &image))?;
+        crate::atomic_fs::write(&path, manifest(&binary, &image).as_bytes())?;
         Ok((path, icon))
     };
     if let Some(dir) = beside

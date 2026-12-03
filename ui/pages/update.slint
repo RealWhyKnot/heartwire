@@ -9,7 +9,7 @@ export component UpdatePage inherits Rectangle {
         title := Text {
             y: 0;
             height: 32px;
-            font-size: 24px;
+            font-size: Theme.font-xl;
             font-weight: 700;
             text: "Update available!";
             color: white;
@@ -17,14 +17,14 @@ export component UpdatePage inherits Rectangle {
         current := Text {
             y: 44px;
             height: 20px;
-            font-size: 14px;
+            font-size: Theme.font-sm;
             text: "Current version: " + Updates.current-version;
             color: Theme.rose-500;
         }
         next := Text {
             y: 64px;
             height: 20px;
-            font-size: 14px;
+            font-size: Theme.font-sm;
             text: "New version: " + Updates.version;
             color: Theme.lime-500;
         }
@@ -33,7 +33,7 @@ export component UpdatePage inherits Rectangle {
             height: 36px;
             ChoiceButton {
                 x: 0;
-                width: parent.width - 4px - 72px;
+                width: parent.width - Theme.space-sm - 72px;
                 text: "Update";
                 idle: Theme.accept;
                 hover: Theme.accept-hover;
@@ -56,7 +56,7 @@ export component UpdatePage inherits Rectangle {
             y: 140px;
             height: 16px;
             skip := Text {
-                font-size: 12px;
+                font-size: Theme.font-xs;
                 text: "Skip this version";
                 color: skip-touch.has-hover ? Theme.gray-400 : Theme.gray-500;
             }
@@ -71,7 +71,7 @@ export component UpdatePage inherits Rectangle {
             y: Updates.busy ? 104px : 140px;
             width: parent.width;
             height: 16px;
-            font-size: 12px;
+            font-size: Theme.font-xs;
             horizontal-alignment: center;
             text: Updates.state;
             color: Theme.gray-400;

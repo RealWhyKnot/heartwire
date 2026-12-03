@@ -1,4 +1,5 @@
 import { Settings } from "../../state.slint";
+import { Theme } from "../../theme.slint";
 import { Check } from "../../widgets/check.slint";
 import { Field } from "../../widgets/field.slint";
 import { GroupGap } from "../../widgets/group-gap.slint";
@@ -6,7 +7,7 @@ import { Label } from "../../widgets/label.slint";
 import { Select } from "../../widgets/select.slint";
 
 export component GeneralTab inherits VerticalLayout {
-    spacing: 8px;
+    spacing: Theme.space-md;
     Label {
         text: "Service Type:";
     }

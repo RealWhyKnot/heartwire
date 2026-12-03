@@ -4,8 +4,8 @@ import { Link } from "../widgets/link.slint";
 
 export component AboutPage inherits Rectangle {
     icon := Image {
-        x: 16px;
-        y: 16px;
+        x: Theme.space-lg;
+        y: Theme.space-lg;
         width: 48px;
         height: 48px;
         source: @image-url("../../assets/icon.png");
@@ -14,7 +14,7 @@ export component AboutPage inherits Rectangle {
         x: 76px;
         y: 14px;
         height: 36px;
-        font-size: 30px;
+        font-size: Theme.font-2xl;
         text: "Heartwire";
         color: white;
     }
@@ -22,13 +22,13 @@ export component AboutPage inherits Rectangle {
         x: 76px;
         y: 51px;
         height: 14px;
-        font-size: 16px;
+        font-size: Theme.font-md;
         vertical-alignment: center;
         text: "version: " + Updates.current-version;
         color: Theme.gray-500;
     }
     Link {
-        x: 16px;
+        x: Theme.space-lg;
         y: 113px;
         text: "GitHub";
         clicked => {
@@ -36,7 +36,7 @@ export component AboutPage inherits Rectangle {
         }
     }
     Link {
-        x: 16px;
+        x: Theme.space-lg;
         y: 145px;
         text: "Pico firmware guide";
         clicked => {
@@ -44,7 +44,7 @@ export component AboutPage inherits Rectangle {
         }
     }
     Link {
-        x: 16px;
+        x: Theme.space-lg;
         y: 165px;
         text: "Inspired by hr-osc (kamyu1537)";
         clicked => {

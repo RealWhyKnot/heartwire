@@ -1,4 +1,5 @@
 import { Navigation, Settings } from "../state.slint";
+import { Theme } from "../theme.slint";
 import { SmallButton } from "../widgets/small-button.slint";
 import { BluetoothTab } from "settings/bluetooth.slint";
 import { GeneralTab } from "settings/general.slint";
@@ -19,9 +20,9 @@ component TabButton inherits SmallButton {
 export component SettingsPage inherits Rectangle {
     tabs := VerticalLayout {
         x: 0;
-        y: 8px;
+        y: Theme.space-md;
         width: 98px;
-        spacing: 8px;
+        spacing: Theme.space-md;
         alignment: start;
         TabButton {
             text: "General";
@@ -55,9 +56,9 @@ export component SettingsPage inherits Rectangle {
 
     content := Flickable {
         x: 106px;
-        y: 8px;
+        y: Theme.space-md;
         width: 180px;
-        height: parent.height - 8px;
+        height: parent.height - Theme.space-md;
         content-height: max(self.height, pane.preferred-height);
         pane := VerticalLayout {
             alignment: start;

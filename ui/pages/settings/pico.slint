@@ -6,12 +6,12 @@ import { Label } from "../../widgets/label.slint";
 import { SmallButton } from "../../widgets/small-button.slint";
 
 export component PicoTab inherits VerticalLayout {
-    spacing: 8px;
+    spacing: Theme.space-md;
     Label {
         text: "Board:";
     }
     board := Text {
-        font-size: 14px;
+        font-size: Theme.font-sm;
         text: HeartRate.status == "" ? "Not in use" : HeartRate.status;
         color: Theme.gray-400;
         wrap: word-wrap;
@@ -34,7 +34,7 @@ export component PicoTab inherits VerticalLayout {
         }
     }
     notice := Text {
-        font-size: 12px;
+        font-size: Theme.font-xs;
         text: HeartRate.notice == "" ? "The board needs MicroPython first." : HeartRate.notice;
         color: Theme.gray-500;
         wrap: word-wrap;

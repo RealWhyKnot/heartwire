@@ -1,9 +1,11 @@
+import { Theme } from "../theme.slint";
+
 export component ChoiceButton inherits Rectangle {
     in property <string> text;
     in property <color> idle;
     in property <color> hover;
     callback clicked();
-    border-radius: 8px;
+    border-radius: Theme.radius-xl;
     background: touch.has-hover ? root.hover : root.idle;
     label := Text {
         text: root.text;

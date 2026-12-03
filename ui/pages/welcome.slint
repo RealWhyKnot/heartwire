@@ -11,7 +11,7 @@ export component WelcomePage inherits Rectangle {
             width: parent.width;
             height: 32px;
             horizontal-alignment: center;
-            font-size: 24px;
+            font-size: Theme.font-xl;
             font-weight: 700;
             text: "Welcome!";
             color: white;
@@ -20,7 +20,7 @@ export component WelcomePage inherits Rectangle {
             y: 44px;
             width: parent.width;
             height: 40px;
-            font-size: 14px;
+            font-size: Theme.font-sm;
             horizontal-alignment: center;
             wrap: word-wrap;
             text: "hr-osc settings were found on this computer. Bring them over?";
@@ -31,7 +31,7 @@ export component WelcomePage inherits Rectangle {
             height: 36px;
             ChoiceButton {
                 x: 0;
-                width: parent.width - 4px - 72px;
+                width: parent.width - Theme.space-sm - 72px;
                 text: "Import";
                 idle: Theme.accept;
                 hover: Theme.accept-hover;

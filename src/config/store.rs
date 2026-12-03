@@ -80,14 +80,11 @@ impl Store {
     }
 
     pub(crate) fn save(&self, config: &Config) {
-        let Ok(text) = serde_json::to_string_pretty(config) else {
+        let Ok(mut text) = serde_json::to_string_pretty(config) else {
             return;
         };
-        let tmp = self.path.with_extension("json.tmp");
-        let result = std::fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))
-            .and_then(|()| std::fs::write(&tmp, text + "\n"))
-            .and_then(|()| std::fs::rename(&tmp, &self.path));
-        if let Err(error) = result {
+        text.push('\n');
+        if let Err(error) = crate::atomic_fs::write(&self.path, text.as_bytes()) {
             tracing::error!(error = %error, "saving settings: {error}");
         }
     }

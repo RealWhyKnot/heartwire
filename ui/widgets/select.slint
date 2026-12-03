@@ -5,14 +5,14 @@ export component Select inherits Rectangle {
     in-out property <int> current;
     callback picked(int);
     height: 24px;
-    border-radius: 2px;
+    border-radius: Theme.radius-xs;
     background: Theme.input;
     value := Text {
-        x: 8px;
+        x: Theme.space-md;
         width: parent.width - 28px;
         height: parent.height;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         color: Theme.gray-400;
         text: root.options[root.current];
         overflow: elide;
@@ -36,25 +36,25 @@ export component Select inherits Rectangle {
     }
     popup := PopupWindow {
         x: 0;
-        y: root.height + 2px;
+        y: root.height + Theme.space-xs;
         width: root.width;
         Rectangle {
             background: Theme.gray-800;
-            border-radius: 4px;
+            border-radius: Theme.radius-md;
             border-width: 1px;
             border-color: Theme.gray-700;
             VerticalLayout {
-                padding: 2px;
+                padding: Theme.space-xs;
                 for option[index] in root.options: Rectangle {
                     height: 22px;
-                    border-radius: 2px;
+                    border-radius: Theme.radius-xs;
                     background: row-touch.has-hover ? Theme.gray-700 : transparent;
                     option-label := Text {
                         x: 6px;
                         width: parent.width - 12px;
                         height: parent.height;
                         vertical-alignment: center;
-                        font-size: 14px;
+                        font-size: Theme.font-sm;
                         text: option;
                         color: index == root.current ? Theme.cyan-400 : Theme.gray-400;
                     }

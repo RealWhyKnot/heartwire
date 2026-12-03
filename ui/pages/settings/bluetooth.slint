@@ -3,22 +3,22 @@ import { Theme } from "../../theme.slint";
 import { Label } from "../../widgets/label.slint";
 
 export component BluetoothTab inherits VerticalLayout {
-    spacing: 8px;
+    spacing: Theme.space-md;
     Label {
         text: "Device:";
     }
     VerticalLayout {
-        spacing: 2px;
+        spacing: Theme.space-xs;
         for device in HeartRate.devices: Rectangle {
             height: 24px;
-            border-radius: 2px;
+            border-radius: Theme.radius-xs;
             background: device-touch.has-hover ? Theme.gray-800 : Theme.input;
             device-label := Text {
-                x: 8px;
-                width: parent.width - 16px;
+                x: Theme.space-md;
+                width: parent.width - 2 * Theme.space-md;
                 height: parent.height;
                 vertical-alignment: center;
-                font-size: 14px;
+                font-size: Theme.font-sm;
                 text: device.name;
                 overflow: elide;
                 color: device.selected ? Theme.cyan-400 : Theme.gray-400;
@@ -32,7 +32,7 @@ export component BluetoothTab inherits VerticalLayout {
         }
     }
     status := Text {
-        font-size: 12px;
+        font-size: Theme.font-xs;
         text: HeartRate.status;
         color: Theme.gray-500;
         wrap: word-wrap;

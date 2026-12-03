@@ -6,11 +6,11 @@ export component SmallButton inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
     height: 28px;
-    border-radius: 6px;
+    border-radius: Theme.radius-lg;
     background: touch.has-hover && root.enabled ? Theme.gray-700 : Theme.gray-800;
     label := Text {
-        x: 8px;
-        width: parent.width - 16px;
+        x: Theme.space-md;
+        width: parent.width - 2 * Theme.space-md;
         height: parent.height;
         vertical-alignment: center;
         horizontal-alignment: center;

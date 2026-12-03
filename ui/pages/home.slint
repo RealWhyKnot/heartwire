@@ -38,7 +38,7 @@ export component Home inherits Rectangle {
         height: 28px;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 20px;
+        font-size: Theme.font-lg;
         text: HeartRate.bpm + " bpm";
         color: HeartRate.connected ? Theme.red-400 : Theme.gray-500;
     }
@@ -48,7 +48,7 @@ export component Home inherits Rectangle {
         height: 20px;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         text: "(" + HeartRate.percent-text + ")";
         color: Theme.gray-600;
     }
@@ -58,7 +58,7 @@ export component Home inherits Rectangle {
         height: 20px;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         text: "Connection Status";
         color: white;
     }
@@ -68,18 +68,18 @@ export component Home inherits Rectangle {
         height: 16px;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 12px;
+        font-size: Theme.font-xs;
         text: HeartRate.connected ? "Connected" : "Disconnected";
         color: HeartRate.connected ? Theme.lime-500 : Theme.gray-600;
     }
     source-label := Text {
         y: 193px;
-        x: 8px;
-        width: root.width - 16px;
+        x: Theme.space-md;
+        width: root.width - 2 * Theme.space-md;
         height: 16px;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 12px;
+        font-size: Theme.font-xs;
         text: HeartRate.status;
         color: Theme.gray-500;
         overflow: elide;

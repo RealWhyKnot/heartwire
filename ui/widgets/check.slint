@@ -10,15 +10,15 @@ export component Check inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 14px;
         height: 14px;
-        border-radius: 3px;
+        border-radius: Theme.radius-sm;
         border-width: root.checked ? 0 : 1px;
         border-color: Theme.gray-500;
         background: root.checked ? Theme.cyan-400 : Theme.input;
         if root.checked: Path {
             width: 10px;
             height: 10px;
-            x: 2px;
-            y: 2px;
+            x: Theme.space-xs;
+            y: Theme.space-xs;
             viewbox-width: 10;
             viewbox-height: 10;
             commands: "M1.5 5.2 L4 7.6 L8.6 2.4";
@@ -27,11 +27,11 @@ export component Check inherits Rectangle {
         }
     }
     caption := Text {
-        x: 22px;
-        width: parent.width - 22px;
+        x: box.width + Theme.space-md;
+        width: parent.width - (box.width + Theme.space-md);
         height: parent.height;
         vertical-alignment: center;
-        font-size: 14px;
+        font-size: Theme.font-sm;
         text: root.text;
         color: white;
     }
