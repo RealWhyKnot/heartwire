@@ -46,7 +46,9 @@ Pick a source under **Settings > General > Service Type**. The Home tab shows li
 
 **Settings > Bluetooth** lists nearby heart rate devices. Pick a specific device or leave it on "Any heart rate device" to use the strongest signal. Most straps allow one connection at a time, so disconnect your phone or Pico if yours doesn't show up.
 
-### Pico W (for PCs without Bluetooth)
+### Pico W
+
+For PCs without Bluetooth:
 
 1. Hold BOOTSEL while plugging the board in and copy MicroPython (`.uf2` for [Pico 2 W](https://micropython.org/download/RPI_PICO2_W/) or [Pico W](https://micropython.org/download/RPI_PICO_W/)) onto the `RPI-RP2` drive.
 2. In **Settings > Pico**, click **Install Firmware** (enter part of your strap's name in **Strap Name** first if multiple straps are nearby).
