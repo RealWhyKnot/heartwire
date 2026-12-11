@@ -22,7 +22,7 @@ pub(super) fn strap_config(strap_name: &str) -> String {
     format!("DEVICE_NAME = {}\n", python_string(strap_name.trim()))
 }
 
-fn upload<P: Read + Write + ?Sized>(board: &mut P, strap_name: &str) -> Result<(), String> {
+fn upload<Port: Read + Write + ?Sized>(board: &mut Port, strap_name: &str) -> Result<(), String> {
     let io = |e: std::io::Error| {
         format!("transfer firmware to the Pico: {e}. Reconnect the Pico and try again.")
     };
@@ -81,7 +81,7 @@ pub(super) fn python_string(text: &str) -> String {
     out
 }
 
-fn exec<P: Read + Write + ?Sized>(board: &mut P, script: &str) -> Result<(), String> {
+fn exec<Port: Read + Write + ?Sized>(board: &mut Port, script: &str) -> Result<(), String> {
     for chunk in script.as_bytes().chunks(256) {
         board.write_all(chunk).map_err(|e| {
             format!(
@@ -112,8 +112,8 @@ pub(super) fn raw_reply_error(reply: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn read_until<P: Read + ?Sized>(
-    board: &mut P,
+fn read_until<Port: Read + ?Sized>(
+    board: &mut Port,
     marker: &[u8],
     limit: Duration,
 ) -> Result<Vec<u8>, String> {
@@ -135,7 +135,7 @@ fn read_until<P: Read + ?Sized>(
     Err("the board did not answer; is MicroPython installed?".into())
 }
 
-fn drain<P: Read + ?Sized>(board: &mut P, limit: Duration) {
+fn drain<Port: Read + ?Sized>(board: &mut Port, limit: Duration) {
     let end = Instant::now() + limit;
     let mut buf = [0u8; 256];
     while Instant::now() < end {

@@ -75,7 +75,7 @@ fn same_path(a: &Path, b: &Path) -> bool {
     normal(a) == normal(b)
 }
 
-fn strings<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = &'a str> {
+fn strings<'doc>(value: &'doc Value, key: &str) -> impl Iterator<Item = &'doc str> {
     value[key]
         .as_array()
         .into_iter()

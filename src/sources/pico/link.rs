@@ -6,8 +6,8 @@ use crate::sources::Context;
 
 pub(super) const SILENT: &str = "The Pico is silent. Install the firmware in Settings > Pico";
 
-struct Link<'a> {
-    ctx: &'a Context,
+struct Link<'ctx> {
+    ctx: &'ctx Context,
     alive: bool,
     poked: bool,
     streaming: bool,
@@ -54,19 +54,19 @@ pub(super) struct Timing {
     pub backlog: Duration,
 }
 
-pub(super) fn pump<P: Read + Write + ?Sized>(
+pub(super) fn pump<Port: Read + Write + ?Sized>(
     ctx: &Context,
     port: &str,
-    io: &mut P,
+    io: &mut Port,
     timing: Timing,
 ) -> std::io::Result<()> {
     pump_with(ctx, port, io, timing, Instant::now, std::thread::sleep)
 }
 
-fn pump_with<P: Read + Write + ?Sized>(
+fn pump_with<Port: Read + Write + ?Sized>(
     ctx: &Context,
     port: &str,
-    io: &mut P,
+    io: &mut Port,
     timing: Timing,
     now: impl Fn() -> Instant,
     wait: impl Fn(Duration),

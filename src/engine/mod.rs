@@ -12,19 +12,19 @@ use crate::sources;
 
 pub(crate) use view::{Event, Ui, View, percent};
 
-struct Engine<U: Ui, N: Fn() -> Instant> {
+struct Engine<Sink: Ui, Clock: Fn() -> Instant> {
     config: Config,
     osc: osc::Sender,
     tx: Sender<Event>,
-    ui: U,
+    ui: Sink,
     view: View,
     generation: u64,
     source: Option<sources::Handle>,
     last: Instant,
-    now: N,
+    now: Clock,
 }
 
-impl<U: Ui, N: Fn() -> Instant> Engine<U, N> {
+impl<Sink: Ui, Clock: Fn() -> Instant> Engine<Sink, Clock> {
     fn start_source(&mut self) {
         self.generation += 1;
         self.source = Some(sources::spawn(

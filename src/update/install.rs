@@ -6,14 +6,14 @@ use super::Package;
 const POWERSHELL: &str = include_str!("Invoke-Update.ps1");
 const BASH: &str = include_str!("apply.sh");
 
-struct Update<'a> {
+struct Update<'paths> {
     pid: u32,
     package: Package,
-    file: &'a Path,
-    staging: &'a Path,
-    install: &'a Path,
-    exe: &'a Path,
-    log: &'a Path,
+    file: &'paths Path,
+    staging: &'paths Path,
+    install: &'paths Path,
+    exe: &'paths Path,
+    log: &'paths Path,
 }
 
 impl Update<'_> {

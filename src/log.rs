@@ -13,7 +13,7 @@ const MAX_BYTES: u64 = 512 * 1024;
 
 static LOG: Mutex<Option<Log>> = Mutex::new(None);
 
-struct TextLayer<F>(F);
+struct TextLayer<Sink>(Sink);
 
 #[derive(Default)]
 struct Message(String);
@@ -27,8 +27,8 @@ impl Visit for Message {
     }
 }
 
-impl<S: Subscriber, F: Fn(&str) + Send + Sync + 'static> Layer<S> for TextLayer<F> {
-    fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
+impl<Sub: Subscriber, Sink: Fn(&str) + Send + Sync + 'static> Layer<Sub> for TextLayer<Sink> {
+    fn on_event(&self, event: &Event<'_>, _: Context<'_, Sub>) {
         let mut message = Message::default();
         event.record(&mut message);
         (self.0)(&message.0);

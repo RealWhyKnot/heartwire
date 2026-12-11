@@ -63,7 +63,7 @@ pub(super) struct OpenVr {
 struct Table(*const usize);
 
 impl Table {
-    unsafe fn get<F: Copy>(&self, index: usize) -> F {
+    unsafe fn get<Symbol: Copy>(&self, index: usize) -> Symbol {
         // SAFETY: the caller supplies an SDK slot and its matching pointer type in a live function table.
         unsafe {
             let raw = *self.0.add(index);
@@ -194,19 +194,19 @@ type AckQuitFn = unsafe extern "system" fn();
 
 pub(super) type OverlayHandle = u64;
 
-pub(super) struct Applications<'a> {
+pub(super) struct Applications<'vr> {
     table: Table,
-    _vr: PhantomData<&'a OpenVr>,
+    _vr: PhantomData<&'vr OpenVr>,
 }
 
-pub(super) struct Overlay<'a> {
+pub(super) struct Overlay<'vr> {
     table: Table,
-    _vr: PhantomData<&'a OpenVr>,
+    _vr: PhantomData<&'vr OpenVr>,
 }
 
-pub(super) struct System<'a> {
+pub(super) struct System<'vr> {
     table: Table,
-    _vr: PhantomData<&'a OpenVr>,
+    _vr: PhantomData<&'vr OpenVr>,
 }
 
 impl OpenVr {

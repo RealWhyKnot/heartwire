@@ -3,9 +3,9 @@ use crate::heart_rate::MAX_BPM;
 pub(super) const MAX_LINE: usize = 256;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum PicoLine<'a> {
+pub(crate) enum PicoLine<'line> {
     Reading(u16),
-    Note(&'a str),
+    Note(&'line str),
     Repl,
     Other,
 }

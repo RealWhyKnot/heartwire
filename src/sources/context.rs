@@ -26,7 +26,7 @@ struct Shared {
     status: Mutex<String>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+fn lock<Value>(mutex: &Mutex<Value>) -> MutexGuard<'_, Value> {
     mutex
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)

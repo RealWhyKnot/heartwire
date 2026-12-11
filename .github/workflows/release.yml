@@ -30,7 +30,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       version: ${{ steps.tag.outputs.version }}
@@ -55,12 +54,6 @@ jobs:
         uses: RealWhyKnot/workflows/version-sequence@v1
         with:
           tag: ${{ steps.tag.outputs.tag }}
-
-      - name: Wait for CI
-        uses: RealWhyKnot/workflows/wait-for-ci@v1
-        with:
-          sha: ${{ steps.tag.outputs.sha }}
-          workflow: ci.yml
 
   build:
     name: Build ${{ matrix.rid }}

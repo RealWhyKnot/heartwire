@@ -4,7 +4,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 pub(crate) fn agent(timeout: Duration) -> ureq::Agent {
     let tls = TlsConfig::builder()
-        .provider(TlsProvider::NativeTls)
+        .provider(TlsProvider::Rustls)
         .root_certs(RootCerts::PlatformVerifier)
         .build();
     ureq::Agent::config_builder()

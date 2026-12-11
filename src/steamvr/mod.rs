@@ -110,13 +110,13 @@ pub(crate) struct Options {
 }
 
 #[cfg(windows)]
-struct SteamVr<R: Fn(bool)> {
+struct SteamVr<Callback: Fn(bool)> {
     data_dir: PathBuf,
-    on_registered: R,
+    on_registered: Callback,
 }
 
 #[cfg(windows)]
-impl<R: Fn(bool)> supervisor::Runtime for SteamVr<R> {
+impl<Callback: Fn(bool)> supervisor::Runtime for SteamVr<Callback> {
     fn running(&mut self) -> bool {
         crate::platform::process_running("vrserver.exe")
     }

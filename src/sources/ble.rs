@@ -242,7 +242,7 @@ async fn subscribe(ctx: &Context, peripheral: &Peripheral) -> Option<btleplug::R
     }
 }
 
-async fn guarded<F: Future>(ctx: &Context, work: F) -> Option<F::Output> {
+async fn guarded<Work: Future>(ctx: &Context, work: Work) -> Option<Work::Output> {
     tokio::select! {
         out = work => Some(out),
         () = ctx.stop_signal() => None,

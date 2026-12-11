@@ -135,7 +135,7 @@ impl Config {
     }
 
     pub(crate) fn set(&mut self, key: &str, value: &str) -> bool {
-        fn update<T: PartialEq>(field: &mut T, value: Option<T>) -> bool {
+        fn update<Value: PartialEq>(field: &mut Value, value: Option<Value>) -> bool {
             match value {
                 Some(value) if *field != value => {
                     *field = value;

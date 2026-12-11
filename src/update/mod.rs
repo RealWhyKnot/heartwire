@@ -190,7 +190,7 @@ fn parse_releases(text: &str) -> Result<Vec<Release>, String> {
     })
 }
 
-fn asset_url<'a>(release: &'a Release, name: &str) -> Result<&'a str, String> {
+fn asset_url<'rel>(release: &'rel Release, name: &str) -> Result<&'rel str, String> {
     release
         .assets
         .iter()
