@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="38" viewBox="0 0 68 38" role="img" aria-labelledby="title">
+  <title id="title">OSC</title>
+  <rect x=".75" y=".75" width="66.5" height="36.5" rx="13" fill="#111827" stroke="#445066" stroke-width="1.5"/>
+  <g fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round">
+    <path d="M9 19h2m3-4v8m4-12v16m4-12v8"/>
+  </g>
+  <text x="30" y="24" fill="#fff9f5" font-family="Nunito, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="-.28">OSC</text>
+</svg>

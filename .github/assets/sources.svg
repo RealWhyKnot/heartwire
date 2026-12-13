@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="38" viewBox="0 0 94 38" role="img" aria-labelledby="title">
+  <title id="title">Sources</title>
+  <rect x=".75" y=".75" width="92.5" height="36.5" rx="13" fill="#111827" stroke="#445066" stroke-width="1.5"/>
+  <g transform="translate(4 8)">
+    <path d="M3.2 11.2 H8 L9.6 8.4 L12 14.2 L13.8 10.2 L14.8 11.2 H20.8" fill="none" stroke="#f87171" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="30" y="24" fill="#fff9f5" font-family="Nunito, Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="-.28">Sources</text>
+</svg>
