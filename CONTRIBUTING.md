@@ -11,15 +11,6 @@ Link the issue where we settled the approach in the PR description.
 You need Rust 1.100 (`rust-toolchain.toml` selects it). On Linux, install
 `pkg-config libudev-dev libdbus-1-dev libssl-dev libfontconfig1-dev libxkbcommon-dev` first.
 
-Turn on the repository's hooks after cloning:
-
-```bash
-git config --local core.hooksPath .githooks
-```
-
-They stamp the current build version onto the commit subject and reject a
-subject that isn't a conventional commit.
-
 ## Where things live
 
 | Path | What it does |
@@ -35,15 +26,12 @@ subject that isn't a conventional commit.
 | `src/platform/` | Start at login and opening links, per operating system |
 | `ui/app.slint` | The window, composed from `ui/pages` and `ui/widgets` |
 | `ui/state.slint` | Globals the Rust side reads and writes: `HeartRate`, `Settings`, `Updates`, `Navigation` |
-| `src/ui/tests/` | Renders every screen offscreen and checks the layout against hr-osc |
 
-Unit tests sit at the bottom of the file they cover. Set `HEARTWIRE_UI_DUMP` to a
-folder when running `cargo test` and every screen the UI tests render is saved
-there as a PNG.
+Unit tests sit at the bottom of the file they cover.
 
 ## Checks
 
-CI runs these on Windows, macOS and Linux. Run them before sending anything:
+Run these before sending anything:
 
 ```bash
 cargo fmt --check
@@ -54,20 +42,12 @@ cargo test
 The tests don't need a strap, a Pico or Bluetooth hardware.
 
 A few tests are ignored by default because they need something this list doesn't
-cover: SteamVR installed and closed, a Pico plugged in, the network, or a desktop
-with a visible taskbar. `tests/taskbar_beat.rs` is the last kind. It runs the app
-minimized with a fake 120 bpm feed and a Start menu shortcut pointing at it, then
-watches the taskbar pixels for the beat:
-
-```bash
-cargo test --release --test taskbar_beat -- --ignored --nocapture
-```
+cover: SteamVR installed and closed, a Pico plugged in or the network.
 
 `installer/build.ps1` packs a folder with the zip's files into the Windows setup.
-It needs [NSIS](https://nsis.sourceforge.io) 3. CI builds one from a debug build,
-then `installer/Test-Build.ps1` installs, moves, reinstalls and uninstalls it under the
-current account. The test won't run where Heartwire is already installed or
-starts with Windows.
+It needs [NSIS](https://nsis.sourceforge.io) 3. `installer/Test-Build.ps1` installs, moves, reinstalls
+and uninstalls it under the current account. The test won't run where Heartwire is
+already installed or starts with Windows.
 
 ```powershell
 ./installer/build.ps1 -Payload dist/payload -Version 0.0.0.0-dev -OutFile dist/heartwire-setup.exe
