@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::Package;
@@ -16,10 +16,17 @@ struct Update<'paths> {
     log: &'paths Path,
 }
 
+fn windows_powershell() -> PathBuf {
+    std::env::var_os("SystemRoot")
+        .map(|root| PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| PathBuf::from("powershell.exe"))
+}
+
 impl Update<'_> {
     fn command(&self, windows: bool, script: &Path) -> Command {
         let mut command = if windows {
-            let mut command = Command::new("powershell.exe");
+            let mut command = Command::new(windows_powershell());
             command.args([
                 "-NoProfile",
                 "-ExecutionPolicy",
@@ -109,6 +116,20 @@ pub(crate) fn apply(
 mod tests {
     use super::*;
     use std::ffi::OsStr;
+
+    #[test]
+    fn windows_powershell_comes_from_the_system_folder() {
+        if !cfg!(windows) {
+            return;
+        }
+        let shell = windows_powershell();
+        let root = std::env::var_os("SystemRoot").unwrap();
+        assert!(
+            shell.is_file() && shell.starts_with(root),
+            "{}",
+            shell.display()
+        );
+    }
 
     #[test]
     fn paths_remain_separate_arguments_for_both_shells() {
