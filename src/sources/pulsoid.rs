@@ -33,7 +33,7 @@ pub(crate) fn run(ctx: &Context, widget: &str) {
 fn socket_url(widget: &str) -> Result<String, String> {
     let id = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos())
+        .map_or(0, |elapsed| elapsed.as_nanos())
         .to_string();
     let body = serde_json::json!({
         "id": id,
@@ -45,24 +45,66 @@ fn socket_url(widget: &str) -> Result<String, String> {
         .post(RPC_URL)
         .header("Content-Type", "application/json")
         .send(body.to_string())
-        .map_err(|e| format!("look up the Pulsoid widget on api.stromno.com: {e}"))?
+        .map_err(|err| format!("look up the Pulsoid widget on api.stromno.com: {err}"))?
         .body_mut()
         .read_to_string()
-        .map_err(|e| format!("read the Pulsoid widget reply from api.stromno.com: {e}"))?;
+        .map_err(|err| format!("read the Pulsoid widget reply from api.stromno.com: {err}"))?;
     ramiel_url(&text)
 }
 
 pub(crate) fn ramiel_url(reply: &str) -> Result<String, String> {
-    let value: Value =
-        serde_json::from_str(reply).map_err(|e| format!("parse the Pulsoid widget reply: {e}"))?;
+    let value: Value = serde_json::from_str(reply)
+        .map_err(|err| format!("parse the Pulsoid widget reply: {err}"))?;
     if let Some(error) = value.get("error") {
         return Err(error.to_string());
     }
-    value["result"]["ramielUrl"]
+    let url = value["result"]["ramielUrl"]
         .as_str()
-        .filter(|u| u.starts_with("wss://") || u.starts_with("ws://"))
-        .map(str::to_owned)
-        .ok_or_else(|| "reply has no socket address".into())
+        .ok_or_else(|| "reply has no socket address".to_string())?;
+    if !allowed_socket(url) {
+        return Err(
+            "the widget reply pointed to a socket that isn't a secure Pulsoid or Stromno address"
+                .into(),
+        );
+    }
+    Ok(url.to_owned())
+}
+
+const SOCKET_DOMAINS: [&str; 2] = ["pulsoid.net", "stromno.com"];
+
+fn allowed_socket(url: &str) -> bool {
+    let Ok(uri) = tungstenite::http::Uri::try_from(url) else {
+        return false;
+    };
+    if !uri
+        .scheme_str()
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("wss"))
+    {
+        return false;
+    }
+    uri.host().is_some_and(|host| {
+        let host = host.trim_end_matches('.').to_ascii_lowercase();
+        SOCKET_DOMAINS.iter().any(|domain| on_domain(&host, domain))
+    })
+}
+
+fn on_domain(host: &str, domain: &str) -> bool {
+    if host == domain {
+        return true;
+    }
+    let Some(prefix) = host
+        .strip_suffix(domain)
+        .and_then(|rest| rest.strip_suffix('.'))
+    else {
+        return false;
+    };
+    !prefix.is_empty()
+        && !prefix.starts_with('.')
+        && !prefix.ends_with('.')
+        && !prefix.contains("..")
+        && prefix
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-')
 }
 
 pub(crate) fn bpm_from_message(message: &str) -> Option<u16> {
@@ -158,6 +200,59 @@ mod tests {
         assert!(ramiel_url(missing).is_err());
         assert!(ramiel_url(r#"{"result":{"ramielUrl":"http://x"}}"#).is_err());
         assert!(ramiel_url("<html>").is_err());
+        assert_eq!(
+            ramiel_url(r#"{"result":{"ramielUrl":"wss://dev.pulsoid.net/listen/widget"}}"#)
+                .unwrap(),
+            "wss://dev.pulsoid.net/listen/widget"
+        );
+        assert!(
+            ramiel_url(r#"{"result":{"ramielUrl":"ws://ramiel.pulsoid.net/listen/abc"}}"#).is_err()
+        );
+        assert!(ramiel_url(r#"{"result":{"ramielUrl":"wss://evil.example/listen/abc"}}"#).is_err());
+        assert!(
+            ramiel_url(
+                r#"{"result":{"ramielUrl":"wss://ramiel.pulsoid.net.evil.example/listen/abc"}}"#
+            )
+            .is_err()
+        );
+        assert!(
+            ramiel_url(r#"{"result":{"ramielUrl":"wss://notpulsoid.net/listen/abc"}}"#).is_err()
+        );
+        assert!(ramiel_url(r#"{"result":{"ramielUrl":"wss://127.0.0.1/listen/abc"}}"#).is_err());
+    }
+
+    #[test]
+    fn socket_hosts() {
+        let allowed = [
+            "wss://pulsoid.net/listen/abc",
+            "wss://ramiel.pulsoid.net/listen/abc",
+            "WSS://Ramiel.Pulsoid.NET./listen/abc",
+            "wss://stromno.com/listen/abc",
+            "wss://ramiel.stromno.com/listen/abc",
+            "wss://dev.api.stromno.com:443/listen/abc",
+        ];
+        for url in allowed {
+            assert!(allowed_socket(url), "{url}");
+        }
+        let rejected = [
+            "ws://ramiel.stromno.com/listen/abc",
+            "https://ramiel.stromno.com/listen/abc",
+            "wss://notstromno.com/listen/abc",
+            "wss://ramiel.stromno.com.evil.example/listen/abc",
+            "wss://ramiel.pulsoid.net@evil.example/listen/abc",
+            "wss://.stromno.com/listen/abc",
+            "wss://a..stromno.com/listen/abc",
+            "wss://evil.example/listen/abc",
+            "wss:///listen/abc",
+            "",
+        ];
+        for url in rejected {
+            assert!(!allowed_socket(url), "{url}");
+        }
+        assert_eq!(
+            ramiel_url(r#"{"result":{"ramielUrl":"wss://evil.example/x"}}"#).unwrap_err(),
+            "the widget reply pointed to a socket that isn't a secure Pulsoid or Stromno address"
+        );
     }
 
     #[test]
