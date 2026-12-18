@@ -19,8 +19,9 @@ pub(crate) fn parse_measurement(data: &[u8]) -> Option<Measurement> {
     Some(Measurement { bpm, contact })
 }
 
-pub(crate) fn usable(m: Measurement) -> Option<u16> {
-    (m.contact != Some(false) && (1..=MAX_BPM).contains(&m.bpm)).then_some(m.bpm)
+pub(crate) fn usable(measurement: Measurement) -> Option<u16> {
+    (measurement.contact != Some(false) && (1..=MAX_BPM).contains(&measurement.bpm))
+        .then_some(measurement.bpm)
 }
 
 pub(crate) fn bpm_from_f64(value: f64) -> Option<u16> {

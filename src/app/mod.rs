@@ -23,7 +23,7 @@ use crate::{log, platform, steamvr, update};
 pub(crate) const TITLE: &str = "Heartwire";
 
 fn has_flag(flag: &str) -> bool {
-    std::env::args().any(|a| a == flag)
+    std::env::args().any(|arg| arg == flag)
 }
 
 fn select_backend(minimized: bool) {
@@ -70,8 +70,8 @@ fn show(window: &AppWindow, minimized: bool) -> bool {
     if minimized {
         let weak = window.as_weak();
         slint::Timer::single_shot(Duration::ZERO, move || {
-            if let Some(w) = weak.upgrade() {
-                w.window().set_minimized(true);
+            if let Some(window) = weak.upgrade() {
+                window.window().set_minimized(true);
             }
         });
     }

@@ -33,7 +33,7 @@ pub(super) fn manifest(binary: &str, image: &str) -> String {
 
 pub(super) fn write_files(data_dir: &Path) -> Result<(PathBuf, PathBuf), String> {
     let exe = std::env::current_exe()
-        .map_err(|e| format!("locate Heartwire for SteamVR registration: {e}"))?;
+        .map_err(|err| format!("locate Heartwire for SteamVR registration: {err}"))?;
     let beside = exe.parent().map(Path::to_path_buf);
     let attempt = |dir: &Path, relative: bool| -> std::io::Result<(PathBuf, PathBuf)> {
         let icon = dir.join(ICON);
@@ -58,21 +58,21 @@ pub(super) fn write_files(data_dir: &Path) -> Result<(PathBuf, PathBuf), String>
     {
         return Ok(found);
     }
-    attempt(data_dir, false).map_err(|e| {
+    attempt(data_dir, false).map_err(|err| {
         format!(
-            "write the SteamVR manifest and icon in {}: {e}. Check that the folder is writable.",
+            "write the SteamVR manifest and icon in {}: {err}. Check that the folder is writable.",
             data_dir.display()
         )
     })
 }
 
-fn same_path(a: &Path, b: &Path) -> bool {
+fn same_path(left: &Path, right: &Path) -> bool {
     fn normal(path: &Path) -> String {
         let full = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let text = full.display().to_string();
         text.strip_prefix(r"\\?\").unwrap_or(&text).to_lowercase()
     }
-    normal(a) == normal(b)
+    normal(left) == normal(right)
 }
 
 fn strings<'doc>(value: &'doc Value, key: &str) -> impl Iterator<Item = &'doc str> {
@@ -81,7 +81,7 @@ fn strings<'doc>(value: &'doc Value, key: &str) -> impl Iterator<Item = &'doc st
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
-        .filter(|s| !s.is_empty())
+        .filter(|text| !text.is_empty())
 }
 
 fn registered_in(vrpath: &str, read: &dyn Fn(&Path) -> Option<String>) -> Vec<PathBuf> {
@@ -97,7 +97,7 @@ fn registered_in(vrpath: &str, read: &dyn Fn(&Path) -> Option<String>) -> Vec<Pa
             continue;
         };
         for path in strings(&apps, "manifest_paths").map(PathBuf::from) {
-            if !found.iter().any(|p| same_path(p, &path)) {
+            if !found.iter().any(|existing| same_path(existing, &path)) {
                 found.push(path);
             }
         }
@@ -111,7 +111,9 @@ fn registered() -> Option<Vec<PathBuf>> {
         .join("openvr")
         .join("openvrpaths.vrpath");
     let text = std::fs::read_to_string(vrpath).ok()?;
-    Some(registered_in(&text, &|p| std::fs::read_to_string(p).ok()))
+    Some(registered_in(&text, &|path| {
+        std::fs::read_to_string(path).ok()
+    }))
 }
 
 fn app_key(manifest_text: &str) -> Option<String> {
@@ -218,7 +220,7 @@ pub(super) fn unregister_for_setup(data_dir: &Path) -> i32 {
     };
     let Some(dir) = std::env::current_exe()
         .ok()
-        .and_then(|e| e.parent().map(Path::to_path_buf))
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
     else {
         return FAILED;
     };
@@ -270,7 +272,7 @@ pub(super) fn apply_registration(vr: &OpenVr, enable: bool, data_dir: &Path) -> 
     }
     let beside = std::env::current_exe()
         .ok()
-        .and_then(|e| e.parent().map(Path::to_path_buf));
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
     for dir in [beside, Some(data_dir.to_path_buf())].into_iter().flatten() {
         let path = dir.join(MANIFEST);
         if path.is_file() {

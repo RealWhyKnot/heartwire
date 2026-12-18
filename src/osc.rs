@@ -61,7 +61,7 @@ impl Sender {
         let same_family = self
             .socket
             .as_ref()
-            .and_then(|s| s.local_addr().ok())
+            .and_then(|socket| socket.local_addr().ok())
             .is_some_and(|local| local.is_ipv4() == target.is_ipv4());
         if !same_family {
             let bind: SocketAddr = if target.is_ipv4() {
@@ -163,7 +163,7 @@ mod tests {
         let mut failures = Failures::default();
         let lines: Vec<String> = [fail(), fail(), fail(), None, None, fail()]
             .into_iter()
-            .filter_map(|e| failures.note(e, target))
+            .filter_map(|err| failures.note(err, target))
             .collect();
         assert_eq!(lines.len(), 3, "{lines:?}");
         assert!(lines[0].starts_with("osc send to 127.0.0.1:9000:"));
@@ -179,9 +179,9 @@ mod tests {
         let mut sender = Sender::new(receiver.local_addr().unwrap());
         sender.send("/x", Arg::Float(1.0));
         let mut buf = [0u8; 64];
-        let n = receiver.recv(&mut buf).unwrap();
+        let len = receiver.recv(&mut buf).unwrap();
         let mut expected = Vec::new();
         encode("/x", Arg::Float(1.0), &mut expected);
-        assert_eq!(&buf[..n], expected.as_slice());
+        assert_eq!(&buf[..len], expected.as_slice());
     }
 }

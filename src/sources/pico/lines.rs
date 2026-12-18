@@ -43,7 +43,7 @@ pub(crate) fn parse_pico_line(raw: &[u8]) -> PicoLine<'_> {
     if text.starts_with("Type \"help()\"") {
         return PicoLine::Repl;
     }
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return PicoLine::Other;
     }
     match text.parse::<u16>() {

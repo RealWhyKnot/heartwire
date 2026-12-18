@@ -93,14 +93,16 @@ fn time_with(case: &mut Case, settings: Settings, mut now: impl FnMut() -> Insta
         })
         .collect();
     per_call.sort();
-    let n = per_call.len();
+    let sample_count = per_call.len();
     Timing {
         group: case.group,
         name: case.name,
         budget: case.budget,
-        calls: u64::from(batch) * u64::try_from(n).expect("the sample count comes from a u32") + 2,
-        median: per_call[n / 2],
-        p95: per_call[(n * 95 / 100).min(n - 1)],
+        calls: u64::from(batch)
+            * u64::try_from(sample_count).expect("the sample count comes from a u32")
+            + 2,
+        median: per_call[sample_count / 2],
+        p95: per_call[(sample_count * 95 / 100).min(sample_count - 1)],
         min: per_call[0],
     }
 }
@@ -114,8 +116,8 @@ pub(crate) fn run_all(settings: Settings) -> Result<Vec<Timing>, String> {
     Ok(timings)
 }
 
-pub(crate) fn format_duration(d: Duration) -> String {
-    let ns = d.as_nanos();
+pub(crate) fn format_duration(duration: Duration) -> String {
+    let ns = duration.as_nanos();
     match ns {
         0..1_000 => format!("{ns} ns"),
         1_000..1_000_000 => format!(
@@ -151,21 +153,25 @@ pub(crate) fn report(timings: &[Timing], out: &mut dyn Write) -> std::io::Result
         "{:<10} {:<44} {:>10} {:>10} {:>10} {:>10} {:>10}",
         "group", "case", "median", "p95", "min", "budget", "calls"
     )?;
-    for t in timings {
+    for timing in timings {
         writeln!(
             out,
             "{:<10} {:<44} {:>10} {:>10} {:>10} {:>10} {:>10}{}",
-            t.group,
-            t.name,
-            format_duration(t.median),
-            format_duration(t.p95),
-            format_duration(t.min),
-            format_duration(t.budget),
-            t.calls,
-            if t.over_budget() { "  over budget" } else { "" }
+            timing.group,
+            timing.name,
+            format_duration(timing.median),
+            format_duration(timing.p95),
+            format_duration(timing.min),
+            format_duration(timing.budget),
+            timing.calls,
+            if timing.over_budget() {
+                "  over budget"
+            } else {
+                ""
+            }
         )?;
     }
-    let over = timings.iter().filter(|t| t.over_budget()).count();
+    let over = timings.iter().filter(|timing| timing.over_budget()).count();
     writeln!(out, "{} cases, {over} over budget", timings.len())
 }
 
@@ -175,11 +181,11 @@ pub(crate) enum Destination {
 }
 
 pub(crate) fn requested() -> Option<Destination> {
-    let mut args = std::env::args().skip_while(|a| a != FLAG);
+    let mut args = std::env::args().skip_while(|arg| arg != FLAG);
     args.next()?;
     Some(
         args.next()
-            .filter(|a| !a.starts_with("--"))
+            .filter(|arg| !arg.starts_with("--"))
             .map_or(Destination::Stdout, |path| {
                 Destination::File(PathBuf::from(path))
             }),

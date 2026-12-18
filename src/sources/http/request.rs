@@ -23,7 +23,10 @@ pub(crate) fn parse_request(buf: &[u8]) -> Request {
     };
     let body = &buf[head_end + 4..];
     let mut lines = head.split("\r\n");
-    let method = lines.next().and_then(|l| l.split(' ').next()).unwrap_or("");
+    let method = lines
+        .next()
+        .and_then(|line| line.split(' ').next())
+        .unwrap_or("");
     let mut length = None;
     let mut chunked = false;
     for line in lines {
@@ -33,7 +36,7 @@ pub(crate) fn parse_request(buf: &[u8]) -> Request {
         let value = value.trim();
         if name.eq_ignore_ascii_case("content-length") {
             match value.parse::<usize>() {
-                Ok(n) if n <= MAX_REQUEST => length = Some(n),
+                Ok(len) if len <= MAX_REQUEST => length = Some(len),
                 _ => return Request::Bad,
             }
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
@@ -44,11 +47,11 @@ pub(crate) fn parse_request(buf: &[u8]) -> Request {
         "GET" | "HEAD" => Request::Get,
         "POST" | "PUT" if chunked => dechunk(body),
         "POST" | "PUT" => {
-            let n = length.unwrap_or(0);
-            if body.len() < n {
+            let len = length.unwrap_or(0);
+            if body.len() < len {
                 Request::Incomplete
             } else {
-                Request::Post(body[..n].to_vec())
+                Request::Post(body[..len].to_vec())
             }
         }
         "" => Request::Bad,
@@ -86,7 +89,7 @@ fn chunk_size(line: &[u8]) -> Option<usize> {
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|w| w == needle)
+    haystack.windows(needle.len()).position(|win| win == needle)
 }
 
 #[cfg(test)]

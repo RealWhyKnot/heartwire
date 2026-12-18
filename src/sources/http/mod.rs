@@ -49,7 +49,7 @@ fn read_request_with(
         let room = chunk.len().min(MAX_TOTAL - buf.len());
         match read(left, &mut chunk[..room]) {
             Ok(0) | Err(_) => return Request::Bad,
-            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+            Ok(len) => buf.extend_from_slice(&chunk[..len]),
         }
     }
 }
@@ -88,7 +88,7 @@ pub(crate) fn run(ctx: &Context, port: u16) {
             }
         }
     };
-    let bound = listener.local_addr().map_or(port, |a| a.port());
+    let bound = listener.local_addr().map_or(port, |addr| addr.port());
     ctx.set_wake(Wake::Connect(SocketAddr::from((
         Ipv4Addr::LOCALHOST,
         bound,
@@ -323,7 +323,7 @@ mod tests {
         assert_eq!(
             left,
             (0..8)
-                .map(|i| Duration::from_millis(300 - i * 40))
+                .map(|step| Duration::from_millis(300 - step * 40))
                 .collect::<Vec<_>>()
         );
         assert_eq!(now.get() - start, Duration::from_millis(320));

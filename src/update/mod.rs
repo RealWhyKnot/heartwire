@@ -31,7 +31,7 @@ impl AppVersion {
         let text = text.trim();
         let text = text.strip_prefix(['v', 'V']).unwrap_or(text);
         let (numbers, suffix) = text.split_once('-').unwrap_or((text, ""));
-        let mut parts = numbers.split('.').map(|p| p.parse::<u32>().ok());
+        let mut parts = numbers.split('.').map(|part| part.parse::<u32>().ok());
         let version = AppVersion {
             year: parts.next()??,
             month: parts.next()??,
@@ -76,11 +76,11 @@ pub(crate) fn select(
         let Some(version) = AppVersion::parse(&release.tag_name) else {
             continue;
         };
-        if version > best.map_or(current, |b| b.1) {
+        if version > best.map_or(current, |entry| entry.1) {
             best = Some((release, version));
         }
     }
-    best.map(|b| b.0)
+    best.map(|entry| entry.0)
 }
 
 pub(crate) fn rid() -> &'static str {
@@ -153,16 +153,18 @@ pub(crate) fn check(current: &str, channel: Channel) -> Result<Option<Release>, 
         .get(url)
         .header("Accept", "application/vnd.github+json")
         .call()
-        .map_err(|e| {
-            format!("check Heartwire releases on GitHub: {e}. Check your connection and try again.")
+        .map_err(|err| {
+            format!(
+                "check Heartwire releases on GitHub: {err}. Check your connection and try again."
+            )
         })?
         .body_mut()
         .with_config()
         .limit(4 * 1024 * 1024)
         .read_to_string()
-        .map_err(|e| {
+        .map_err(|err| {
             format!(
-                "read the Heartwire release list from GitHub: {e}. Try checking for updates again."
+                "read the Heartwire release list from GitHub: {err}. Try checking for updates again."
             )
         })?;
     let releases = parse_releases(&text)?;
@@ -170,7 +172,7 @@ pub(crate) fn check(current: &str, channel: Channel) -> Result<Option<Release>, 
         return Ok(None);
     };
     let package = Package::current();
-    let has = |n: String| release.assets.iter().any(|a| a.name == n);
+    let has = |asset_name: String| release.assets.iter().any(|asset| asset.name == asset_name);
     Ok(
         (has(package.asset(&release.tag_name)) && has(package.integrity(&release.tag_name)))
             .then(|| release.clone()),
@@ -183,9 +185,9 @@ fn parse_releases(text: &str) -> Result<Vec<Release>, String> {
     } else {
         serde_json::from_str(text).map(|release| vec![release])
     };
-    parsed.map_err(|e| {
+    parsed.map_err(|err| {
         format!(
-            "parse the Heartwire release list from GitHub: {e}. Try checking for updates again."
+            "parse the Heartwire release list from GitHub: {err}. Try checking for updates again."
         )
     })
 }
@@ -194,8 +196,8 @@ fn asset_url<'rel>(release: &'rel Release, name: &str) -> Result<&'rel str, Stri
     release
         .assets
         .iter()
-        .find(|a| a.name == name)
-        .map(|a| a.browser_download_url.as_str())
+        .find(|asset| asset.name == name)
+        .map(|asset| asset.browser_download_url.as_str())
         .ok_or_else(|| format!("release {} has no {name}", release.tag_name))
 }
 
@@ -226,11 +228,11 @@ mod tests {
 
     #[test]
     fn versions_order_by_date_then_revision_then_stability() {
-        let v = |t| AppVersion::parse(t).unwrap();
-        assert!(v("v2026.10.9.1") > v("v2026.10.9.0"));
-        assert!(v("2026.10.10.0") > v("v2026.10.9.5"));
-        assert!(v("v2026.10.9.0") > v("v2026.10.9.0-beta"));
-        assert!(v("v2026.11.1.0-beta") > v("v2026.10.31.3"));
+        let parse = |text| AppVersion::parse(text).unwrap();
+        assert!(parse("v2026.10.9.1") > parse("v2026.10.9.0"));
+        assert!(parse("2026.10.10.0") > parse("v2026.10.9.5"));
+        assert!(parse("v2026.10.9.0") > parse("v2026.10.9.0-beta"));
+        assert!(parse("v2026.11.1.0-beta") > parse("v2026.10.31.3"));
         assert_eq!(AppVersion::parse("dev"), None);
         assert_eq!(AppVersion::parse("v2026.10.9"), None);
         assert_eq!(AppVersion::parse("v2026.10.9.0.1"), None);

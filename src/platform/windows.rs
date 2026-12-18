@@ -60,7 +60,7 @@ pub(super) fn autostart_value() -> Option<String> {
     if status != ERROR_SUCCESS {
         return None;
     }
-    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    let end = buf.iter().position(|&unit| unit == 0).unwrap_or(buf.len());
     Some(String::from_utf16_lossy(&buf[..end]))
 }
 
@@ -102,10 +102,10 @@ pub(super) fn set_autostart(command: Option<&str>) -> Result<(), String> {
 }
 
 fn same_name(exe: &[u16], name: &str) -> bool {
-    let end = exe.iter().position(|&c| c == 0).unwrap_or(exe.len());
-    let lower = |c: u16| match u8::try_from(c) {
-        Ok(b) => u16::from(b.to_ascii_lowercase()),
-        Err(_) => c,
+    let end = exe.iter().position(|&unit| unit == 0).unwrap_or(exe.len());
+    let lower = |unit: u16| match u8::try_from(unit) {
+        Ok(byte) => u16::from(byte.to_ascii_lowercase()),
+        Err(_) => unit,
     };
     exe[..end]
         .iter()
@@ -240,8 +240,8 @@ mod tests {
     #[test]
     fn process_names_compare_without_case() {
         let mut exe = [0u16; 260];
-        for (slot, c) in exe.iter_mut().zip("VRServer.exe".encode_utf16()) {
-            *slot = c;
+        for (slot, unit) in exe.iter_mut().zip("VRServer.exe".encode_utf16()) {
+            *slot = unit;
         }
         assert!(same_name(&exe, "vrserver.exe"));
         assert!(!same_name(&exe, "vrserver.ex"));

@@ -364,10 +364,10 @@ impl System<'_> {
 pub(super) fn runtime_dirs(vrpath: &str) -> Vec<PathBuf> {
     serde_json::from_str::<serde_json::Value>(vrpath)
         .ok()
-        .and_then(|v| {
-            v.get("runtime")?.as_array().map(|list| {
+        .and_then(|value| {
+            value.get("runtime")?.as_array().map(|list| {
                 list.iter()
-                    .filter_map(|p| p.as_str().map(PathBuf::from))
+                    .filter_map(|path| path.as_str().map(PathBuf::from))
                     .collect()
             })
         })

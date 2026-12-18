@@ -97,7 +97,7 @@ fn pump_with<Port: Read + Write + ?Sized>(
         match io.read(&mut buf) {
             Ok(0) => wait(Duration::from_millis(100)),
             Ok(_) if now().duration_since(opened) < backlog => {}
-            Ok(n) => lines.feed(&buf[..n], |line| link.line(line, &now)),
+            Ok(len) => lines.feed(&buf[..len], |line| link.line(line, &now)),
             Err(error)
                 if matches!(
                     error.kind(),

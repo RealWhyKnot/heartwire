@@ -152,9 +152,9 @@ fn releases() -> Vec<Release> {
 
 fn devices() -> Vec<Device> {
     (0..12)
-        .map(|i| Device {
-            name: format!("Strap {i}"),
-            address: format!("C0:FF:EE:00:00:{i:02X}"),
+        .map(|index| Device {
+            name: format!("Strap {index}"),
+            address: format!("C0:FF:EE:00:00:{index:02X}"),
         })
         .collect()
 }
@@ -246,7 +246,7 @@ fn source_cases() -> Result<Vec<Case>, String> {
             20 * US,
             {
                 let bytes: Vec<u8> = (0..64)
-                    .flat_map(|i| format!("{}\r\n", 60 + i % 40).into_bytes())
+                    .flat_map(|index| format!("{}\r\n", 60 + index % 40).into_bytes())
                     .collect();
                 move || {
                     let mut lines = sources::pico::LineBuffer::default();

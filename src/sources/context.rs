@@ -196,7 +196,7 @@ mod tests {
 
     fn statuses(rx: &std::sync::mpsc::Receiver<Event>) -> Vec<String> {
         rx.try_iter()
-            .filter_map(|e| match e {
+            .filter_map(|event| match event {
                 Event::Status { text, .. } => Some(text),
                 Event::Reading { .. }
                 | Event::Devices { .. }

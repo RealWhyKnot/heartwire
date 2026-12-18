@@ -50,13 +50,13 @@ pub(crate) struct Panel {
 impl Panel {
     pub(crate) fn new() -> Result<Panel, String> {
         let window = WINDOW.with(Rc::clone);
-        let ui = VrPanel::new().map_err(|e| format!("create the SteamVR panel: {e}"))?;
+        let ui = VrPanel::new().map_err(|err| format!("create the SteamVR panel: {err}"))?;
         window.dispatch_event(WindowEvent::ScaleFactorChanged {
             scale_factor: SCALE,
         });
         window.set_size(PhysicalSize::new(WIDTH, HEIGHT));
         ui.show()
-            .map_err(|e| format!("show the SteamVR panel: {e}"))?;
+            .map_err(|err| format!("show the SteamVR panel: {err}"))?;
         Ok(Panel {
             window,
             ui,
@@ -125,10 +125,15 @@ mod tests {
                 bytes.len(),
                 usize::try_from(WIDTH * HEIGHT * 4).expect("the RGBA frame size fits usize")
             );
-            let at = |x: u32, y: u32| {
-                let i =
-                    usize::try_from((y * WIDTH + x) * 4).expect("the pixel offset fits the frame");
-                [bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]
+            let at = |col: u32, row: u32| {
+                let offset = usize::try_from((row * WIDTH + col) * 4)
+                    .expect("the pixel offset fits the frame");
+                [
+                    bytes[offset],
+                    bytes[offset + 1],
+                    bytes[offset + 2],
+                    bytes[offset + 3],
+                ]
             };
             assert_eq!(at(2, 2), [0x11, 0x18, 0x27, 255], "background");
             assert_eq!(
@@ -137,11 +142,11 @@ mod tests {
                 "red heart while connected"
             );
             let red_rows = (0..HEIGHT)
-                .filter(|&y| (0..WIDTH).any(|x| at(x, y) == [0xf8, 0x71, 0x71, 255]))
+                .filter(|&row| (0..WIDTH).any(|col| at(col, row) == [0xf8, 0x71, 0x71, 255]))
                 .count();
             assert!(red_rows > 100, "heart and bpm cover {red_rows} rows");
             assert!(
-                bytes.as_chunks::<4>().0.iter().all(|p| p[3] == 255),
+                bytes.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255),
                 "the overlay is opaque"
             );
             if let Some(dir) = std::env::var_os("HEARTWIRE_UI_DUMP") {
@@ -180,7 +185,7 @@ mod tests {
                 partial == full,
                 "the reused buffer drifted from a full repaint"
             );
-            assert!(full.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+            assert!(full.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255));
         })
         .join()
         .unwrap();

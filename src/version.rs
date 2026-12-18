@@ -1,5 +1,5 @@
 pub(crate) const VERSION: &str = match option_env!("HEARTWIRE_VERSION") {
-    Some(v) => v,
+    Some(version) => version,
     None => "dev",
 };
 
@@ -13,8 +13,8 @@ pub(crate) enum Channel {
 impl Channel {
     pub(crate) fn parse(text: Option<&str>) -> Channel {
         match text.map(str::trim) {
-            Some(t) if t.eq_ignore_ascii_case("release") => Channel::Release,
-            Some(t) if t.eq_ignore_ascii_case("beta") => Channel::Beta,
+            Some(label) if label.eq_ignore_ascii_case("release") => Channel::Release,
+            Some(label) if label.eq_ignore_ascii_case("beta") => Channel::Beta,
             _ => Channel::Dev,
         }
     }

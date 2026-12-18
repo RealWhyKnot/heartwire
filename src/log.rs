@@ -61,7 +61,7 @@ fn append(path: &Path) -> Option<File> {
 impl Log {
     fn open(dir: &Path, max: u64) -> Log {
         let path = dir.join("heartwire.log");
-        let written = std::fs::metadata(&path).map_or(0, |m| m.len());
+        let written = std::fs::metadata(&path).map_or(0, |meta| meta.len());
         let mut log = Log {
             file: append(&path),
             path,
@@ -124,7 +124,7 @@ fn last_words_after(slot: &Mutex<Option<Log>>, line: &str, mut retry: impl FnMut
     for _ in 0..50 {
         let mut held = match slot.try_lock() {
             Ok(held) => held,
-            Err(TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
             Err(TryLockError::WouldBlock) => {
                 retry();
                 continue;
@@ -141,7 +141,7 @@ fn last_words_after(slot: &Mutex<Option<Log>>, line: &str, mut retry: impl FnMut
 fn now() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
+        .map_or(0, |elapsed| elapsed.as_secs());
     timestamp(secs)
 }
 
@@ -174,9 +174,9 @@ pub(crate) fn write_changed(message: &str) -> bool {
 pub(crate) fn timestamp(secs: u64) -> String {
     let days = i64::try_from(secs / 86_400).expect("u64 seconds divided by 86400 fit i64");
     let rem = secs % 86_400;
-    let (y, m, d) = civil(days);
+    let (year, month, day) = civil(days);
     format!(
-        "{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}Z",
+        "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02}Z",
         rem / 3600,
         rem % 3600 / 60,
         rem % 60
@@ -184,17 +184,17 @@ pub(crate) fn timestamp(secs: u64) -> String {
 }
 
 fn civil(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
+    let shifted = days + 719_468;
+    let era = shifted.div_euclid(146_097);
+    let doe = shifted.rem_euclid(146_097);
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
-    let d = u32::try_from(doy - (153 * mp + 2) / 5 + 1).expect("a day of the month is positive");
-    let m =
+    let day = u32::try_from(doy - (153 * mp + 2) / 5 + 1).expect("a day of the month is positive");
+    let month =
         u32::try_from(if mp < 10 { mp + 3 } else { mp - 9 }).expect("a month is between 1 and 12");
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    (y, m, d)
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    (year, month, day)
 }
 
 #[cfg(test)]
@@ -285,8 +285,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut log = Log::open(&dir, 100);
-        for i in 0..12 {
-            log.line(&format!("line {i:02} with some padding\n"));
+        for index in 0..12 {
+            log.line(&format!("line {index:02} with some padding\n"));
         }
         drop(log);
         let current = std::fs::metadata(dir.join("heartwire.log")).unwrap().len();

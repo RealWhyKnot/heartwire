@@ -127,11 +127,15 @@ async fn find(
             }
             seen.push(device.clone());
             let rssi = props.rssi.unwrap_or(i16::MIN);
-            if matches(&device, wanted) && best.as_ref().is_none_or(|b| rssi > b.2) {
+            if matches(&device, wanted) && best.as_ref().is_none_or(|entry| rssi > entry.2) {
                 best = Some((peripheral, device, rssi));
             }
         }
-        seen.sort_by(|a, b| a.name.cmp(&b.name).then(a.address.cmp(&b.address)));
+        seen.sort_by(|left, right| {
+            left.name
+                .cmp(&right.name)
+                .then(left.address.cmp(&right.address))
+        });
         if seen != shown {
             ctx.devices(seen.clone());
             shown = seen;
@@ -183,8 +187,10 @@ async fn stream(ctx: &Context, adapter: &Adapter, peripheral: Peripheral, label:
             note = notes.next() => match note {
                 Some(note) if note.uuid == HR_MEASUREMENT => {
                     last = Instant::now();
-                    let Some(m) = heart_rate::parse_measurement(&note.value) else { continue };
-                    match heart_rate::usable(m) {
+                    let Some(measurement) = heart_rate::parse_measurement(&note.value) else {
+                        continue;
+                    };
+                    match heart_rate::usable(measurement) {
                         Some(bpm) => {
                             if no_contact {
                                 ctx.status(format!("Bluetooth: {label}"));
@@ -192,7 +198,7 @@ async fn stream(ctx: &Context, adapter: &Adapter, peripheral: Peripheral, label:
                             }
                             ctx.reading(bpm);
                         }
-                        None if m.contact == Some(false) && !no_contact => {
+                        None if measurement.contact == Some(false) && !no_contact => {
                             ctx.status(format!("{label}: no skin contact"));
                             no_contact = true;
                         }
@@ -232,7 +238,7 @@ async fn subscribe(ctx: &Context, peripheral: &Peripheral) -> Option<btleplug::R
         let characteristic = peripheral
             .characteristics()
             .into_iter()
-            .find(|c| c.uuid == HR_MEASUREMENT)
+            .find(|char_| char_.uuid == HR_MEASUREMENT)
             .ok_or_else(|| btleplug::Error::Other("no heart rate characteristic".into()))?;
         peripheral.subscribe(&characteristic).await
     };

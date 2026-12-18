@@ -9,11 +9,13 @@ pub(crate) const FIRMWARE_MAIN: &str = include_str!("../../../firmware/main.py")
 const RAW_PROMPT: &[u8] = b"raw REPL; CTRL-B to exit\r\n>";
 
 pub(crate) fn install(port: &str, strap_name: &str) -> Result<(), String> {
-    let mut serial = open(port).map_err(|e| format!("{port}: {e}"))?;
+    let mut serial = open(port).map_err(|err| format!("{port}: {err}"))?;
     serial
         .set_timeout(Duration::from_millis(200))
-        .map_err(|e| {
-            format!("set the serial read timeout on {port}: {e}. Reconnect the Pico and try again.")
+        .map_err(|err| {
+            format!(
+                "set the serial read timeout on {port}: {err}. Reconnect the Pico and try again."
+            )
         })?;
     upload(&mut *serial, strap_name)
 }
@@ -23,8 +25,8 @@ pub(super) fn strap_config(strap_name: &str) -> String {
 }
 
 fn upload<Port: Read + Write + ?Sized>(board: &mut Port, strap_name: &str) -> Result<(), String> {
-    let io = |e: std::io::Error| {
-        format!("transfer firmware to the Pico: {e}. Reconnect the Pico and try again.")
+    let io = |err: std::io::Error| {
+        format!("transfer firmware to the Pico: {err}. Reconnect the Pico and try again.")
     };
     board.write_all(b"\r\x03\x03").map_err(io)?;
     drain(board, Duration::from_millis(400));
@@ -46,13 +48,13 @@ pub(crate) fn write_file_script(name: &str, content: &str) -> String {
     let mut script = format!("f=open({},'wb')\nw=f.write\n", python_string(name));
     for chunk in content.as_bytes().chunks(192) {
         script.push_str("w(b'");
-        for &b in chunk {
-            match b {
+        for &byte in chunk {
+            match byte {
                 b'\\' => script.push_str("\\\\"),
                 b'\'' => script.push_str("\\'"),
-                0x20..=0x7e => script.push(char::from(b)),
+                0x20..=0x7e => script.push(char::from(byte)),
                 _ => {
-                    let _ = write!(script, "\\x{b:02x}");
+                    let _ = write!(script, "\\x{byte:02x}");
                 }
             }
         }
@@ -64,16 +66,16 @@ pub(crate) fn write_file_script(name: &str, content: &str) -> String {
 
 pub(super) fn python_string(text: &str) -> String {
     let mut out = String::from("'");
-    for c in text.chars() {
-        match c {
+    for ch in text.chars() {
+        match ch {
             '\\' => out.push_str("\\\\"),
             '\'' => out.push_str("\\'"),
-            ' '..='~' => out.push(c),
-            _ if u32::from(c) > 0xffff => {
-                let _ = write!(out, "\\U{:08x}", u32::from(c));
+            ' '..='~' => out.push(ch),
+            _ if u32::from(ch) > 0xffff => {
+                let _ = write!(out, "\\U{:08x}", u32::from(ch));
             }
             _ => {
-                let _ = write!(out, "\\u{:04x}", u32::from(c));
+                let _ = write!(out, "\\u{:04x}", u32::from(ch));
             }
         }
     }
@@ -83,15 +85,15 @@ pub(super) fn python_string(text: &str) -> String {
 
 fn exec<Port: Read + Write + ?Sized>(board: &mut Port, script: &str) -> Result<(), String> {
     for chunk in script.as_bytes().chunks(256) {
-        board.write_all(chunk).map_err(|e| {
+        board.write_all(chunk).map_err(|err| {
             format!(
-                "send a firmware script chunk to the Pico: {e}. Reconnect the Pico and try again."
+                "send a firmware script chunk to the Pico: {err}. Reconnect the Pico and try again."
             )
         })?;
         std::thread::sleep(Duration::from_millis(10));
     }
-    board.write_all(b"\x04").map_err(|e| {
-        format!("start the firmware script on the Pico: {e}. Reconnect the Pico and try again.")
+    board.write_all(b"\x04").map_err(|err| {
+        format!("start the firmware script on the Pico: {err}. Reconnect the Pico and try again.")
     })?;
     let reply = read_until(board, b"\x04>", Duration::from_secs(10))?;
     raw_reply_error(&reply)
@@ -100,13 +102,13 @@ fn exec<Port: Read + Write + ?Sized>(board: &mut Port, script: &str) -> Result<(
 pub(super) fn raw_reply_error(reply: &[u8]) -> Result<(), String> {
     let start = reply
         .windows(2)
-        .position(|w| w == b"OK")
+        .position(|win| win == b"OK")
         .ok_or("the board rejected the upload")?;
     let error = reply[start + 2..]
-        .split(|&b| b == 0x04)
+        .split(|&byte| byte == 0x04)
         .nth(1)
         .unwrap_or_default();
-    if error.iter().any(|b| !b.is_ascii_whitespace()) {
+    if error.iter().any(|byte| !byte.is_ascii_whitespace()) {
         return Err(String::from_utf8_lossy(error).trim().to_owned());
     }
     Ok(())
@@ -122,14 +124,14 @@ fn read_until<Port: Read + ?Sized>(
     let mut buf = [0u8; 256];
     while Instant::now() < end {
         match board.read(&mut buf) {
-            Ok(n) => {
-                seen.extend_from_slice(&buf[..n]);
-                if seen.windows(marker.len()).any(|w| w == marker) {
+            Ok(len) => {
+                seen.extend_from_slice(&buf[..len]);
+                if seen.windows(marker.len()).any(|win| win == marker) {
                     return Ok(seen);
                 }
             }
-            Err(e) if e.kind() == ErrorKind::TimedOut => {}
-            Err(e) => return Err(e.to_string()),
+            Err(err) if err.kind() == ErrorKind::TimedOut => {}
+            Err(err) => return Err(err.to_string()),
         }
     }
     Err("the board did not answer; is MicroPython installed?".into())
@@ -206,10 +208,10 @@ mod tests {
             if self.pending.is_empty() {
                 return Err(ErrorKind::TimedOut.into());
             }
-            let n = self.pending.len().min(buf.len());
-            buf[..n].copy_from_slice(&self.pending[..n]);
-            self.pending.drain(..n);
-            Ok(n)
+            let len = self.pending.len().min(buf.len());
+            buf[..len].copy_from_slice(&self.pending[..len]);
+            self.pending.drain(..len);
+            Ok(len)
         }
     }
 

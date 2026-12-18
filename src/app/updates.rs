@@ -34,8 +34,8 @@ fn check(window: &AppWindow, pending: Pending, skipped: String) {
                         .lock()
                         .expect("release storage stays valid unless its holder panics") =
                         Some(release);
-                    let _ = weak.upgrade_in_event_loop(move |w| {
-                        let updates = w.global::<Updates>();
+                    let _ = weak.upgrade_in_event_loop(move |window| {
+                        let updates = window.global::<Updates>();
                         updates.set_version(tag.into());
                         updates.set_state(SharedString::new());
                         updates.set_busy(false);
@@ -74,8 +74,9 @@ fn install(window: &AppWindow, pending: &Pending, staging: PathBuf, log_path: Pa
                 if *shown != percent {
                     *shown = percent;
                     drop(shown);
-                    let _ = weak.upgrade_in_event_loop(move |w| {
-                        w.global::<Updates>()
+                    let _ = weak.upgrade_in_event_loop(move |window| {
+                        window
+                            .global::<Updates>()
                             .set_state(format!("Downloading {percent}%").into());
                     });
                 }
@@ -90,8 +91,8 @@ fn install(window: &AppWindow, pending: &Pending, staging: PathBuf, log_path: Pa
                 }
                 Err(error) => {
                     tracing::error!(error = %error, "update failed: {error}");
-                    let _ = weak.upgrade_in_event_loop(move |w| {
-                        let updates = w.global::<Updates>();
+                    let _ = weak.upgrade_in_event_loop(move |window| {
+                        let updates = window.global::<Updates>();
                         updates.set_busy(false);
                         updates.set_state(format!("Update failed: {error}").into());
                     });
@@ -106,8 +107,8 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, dir: &Path, config: &Confi
     {
         let weak = window.as_weak();
         updates.on_update_later(move || {
-            if let Some(w) = weak.upgrade() {
-                w.global::<Updates>().set_shown(false);
+            if let Some(window) = weak.upgrade() {
+                window.global::<Updates>().set_shown(false);
             }
         });
     }
@@ -120,16 +121,16 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, dir: &Path, config: &Confi
                 .lock()
                 .expect("release storage stays valid unless its holder panics")
                 .as_ref()
-                .map(|r| r.tag_name.clone())
+                .map(|release| release.tag_name.clone())
             {
                 tracing::info!(tag = %tag, "skipping {tag}");
-                app.edit(Duration::ZERO, |c| {
-                    c.skipped_update = tag;
+                app.edit(Duration::ZERO, |config| {
+                    config.skipped_update = tag;
                     true
                 });
             }
-            if let Some(w) = weak.upgrade() {
-                w.global::<Updates>().set_shown(false);
+            if let Some(window) = weak.upgrade() {
+                window.global::<Updates>().set_shown(false);
             }
         });
     }
@@ -139,8 +140,8 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, dir: &Path, config: &Confi
         let staging = dir.join("update");
         let log_path = dir.join("heartwire.log");
         updates.on_update_now(move || {
-            if let Some(w) = weak.upgrade() {
-                install(&w, &pending, staging.clone(), log_path.clone());
+            if let Some(window) = weak.upgrade() {
+                install(&window, &pending, staging.clone(), log_path.clone());
             }
         });
     }

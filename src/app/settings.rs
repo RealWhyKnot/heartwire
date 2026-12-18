@@ -14,7 +14,10 @@ const TYPING_PAUSE: Duration = Duration::from_millis(500);
 
 pub(super) fn load(window: &AppWindow, config: &Config) {
     let settings = window.global::<Settings>();
-    let services: Vec<SharedString> = Service::ALL.iter().map(|s| s.label().into()).collect();
+    let services: Vec<SharedString> = Service::ALL
+        .iter()
+        .map(|service| service.label().into())
+        .collect();
     settings.set_services(ModelRc::new(VecModel::from(services)));
     settings.set_service(
         i32::try_from(config.service_type.index()).expect("the service list has five entries"),
@@ -45,7 +48,7 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
     {
         let app = std::rc::Rc::clone(app);
         settings.on_setting(move |key, value| {
-            app.edit(TYPING_PAUSE, |c| c.set(&key, &value));
+            app.edit(TYPING_PAUSE, |config| config.set(&key, &value));
         });
     }
     {
@@ -57,13 +60,13 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
                 .and_then(|index| Service::ALL.get(index))
                 .copied()
                 .unwrap_or(Service::Auto);
-            app.edit(Duration::ZERO, |c| {
-                let changed = c.service_type != service;
-                c.service_type = service;
+            app.edit(Duration::ZERO, |config| {
+                let changed = config.service_type != service;
+                config.service_type = service;
                 changed
             });
-            if let Some(w) = weak.upgrade() {
-                w.global::<Navigation>().set_tab("general".into());
+            if let Some(window) = weak.upgrade() {
+                window.global::<Navigation>().set_tab("general".into());
             }
         });
     }
@@ -71,13 +74,14 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
         let app = std::rc::Rc::clone(app);
         let weak = window.as_weak();
         settings.on_device_picked(move |address| {
-            app.edit(Duration::ZERO, |c| {
-                let changed = c.bluetooth_device != address.as_str();
-                c.bluetooth_device = address.to_string();
+            app.edit(Duration::ZERO, |config| {
+                let changed = config.bluetooth_device != address.as_str();
+                config.bluetooth_device = address.to_string();
                 changed
             });
-            if let Some(w) = weak.upgrade() {
-                w.global::<HeartRate>()
+            if let Some(window) = weak.upgrade() {
+                window
+                    .global::<HeartRate>()
                     .set_devices(devices::model(&app.devices(), &app.pinned_device()));
             }
         });
@@ -88,8 +92,9 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
             if let Err(error) = platform::set_autostart(on) {
                 tracing::error!(error = %error, "autostart: {error}");
             }
-            if let Some(w) = weak.upgrade() {
-                w.global::<Settings>()
+            if let Some(window) = weak.upgrade() {
+                window
+                    .global::<Settings>()
                     .set_autostart(platform::autostart_enabled());
             }
         });
@@ -97,8 +102,8 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
     {
         let app = std::rc::Rc::clone(app);
         settings.on_steamvr_toggled(move |on| {
-            app.edit(Duration::ZERO, |c| {
-                c.steamvr_autostart = on;
+            app.edit(Duration::ZERO, |config| {
+                config.steamvr_autostart = on;
                 true
             });
             vr.enable(on);
@@ -107,8 +112,8 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
     {
         let app = std::rc::Rc::clone(app);
         settings.on_updates_toggled(move |on| {
-            app.edit(Duration::ZERO, |c| {
-                c.check_updates = on;
+            app.edit(Duration::ZERO, |config| {
+                config.check_updates = on;
                 true
             });
         });

@@ -87,45 +87,45 @@ impl Screen {
 }
 
 fn window_cases(screen: &Rc<RefCell<Screen>>) -> Vec<Case> {
-    let setup = |s: &Screen, page: i32, connected: bool, on_screen: bool| {
-        s.app.global::<Navigation>().set_page(page);
-        s.app.global::<HeartRate>().set_connected(connected);
-        s.app.set_on_screen(on_screen);
+    let setup = |scr: &Screen, page: i32, connected: bool, on_screen: bool| {
+        scr.app.global::<Navigation>().set_page(page);
+        scr.app.global::<HeartRate>().set_connected(connected);
+        scr.app.set_on_screen(on_screen);
     };
-    let s = std::rc::Rc::clone(screen);
+    let scr = std::rc::Rc::clone(screen);
     let full_home = move || {
-        let mut s = s.borrow_mut();
-        setup(&s, 0, true, true);
-        s.frame(true);
+        let mut scr = scr.borrow_mut();
+        setup(&scr, 0, true, true);
+        scr.frame(true);
     };
-    let s = std::rc::Rc::clone(screen);
+    let scr = std::rc::Rc::clone(screen);
     let ping = move || {
-        let mut s = s.borrow_mut();
-        setup(&s, 0, true, true);
+        let mut scr = scr.borrow_mut();
+        setup(&scr, 0, true, true);
         Screen::advance(Duration::from_millis(33));
-        s.frame(false);
+        scr.frame(false);
     };
-    let s = std::rc::Rc::clone(screen);
+    let scr = std::rc::Rc::clone(screen);
     let hidden_ping = move || {
-        let mut s = s.borrow_mut();
-        setup(&s, 0, true, false);
+        let mut scr = scr.borrow_mut();
+        setup(&scr, 0, true, false);
         Screen::advance(Duration::from_millis(33));
-        s.frame(false);
+        scr.frame(false);
     };
-    let s = std::rc::Rc::clone(screen);
+    let scr = std::rc::Rc::clone(screen);
     let mut bpm = 60;
     let bpm_change = move || {
-        let mut s = s.borrow_mut();
-        setup(&s, 0, true, true);
+        let mut scr = scr.borrow_mut();
+        setup(&scr, 0, true, true);
         bpm = if bpm == 60 { 61 } else { 60 };
-        s.app.global::<HeartRate>().set_bpm(bpm);
-        s.frame(false);
+        scr.app.global::<HeartRate>().set_bpm(bpm);
+        scr.frame(false);
     };
-    let s = std::rc::Rc::clone(screen);
+    let scr = std::rc::Rc::clone(screen);
     let settings = move || {
-        let mut s = s.borrow_mut();
-        setup(&s, 1, true, true);
-        s.frame(true);
+        let mut scr = scr.borrow_mut();
+        setup(&scr, 1, true, true);
+        scr.frame(true);
     };
     vec![
         Case::new("ui", "main window full frame", MS, full_home),
@@ -175,7 +175,7 @@ fn panel_timings(settings: Settings) -> Vec<Timing> {
         300 * US,
         changed,
     )];
-    let mut timings: Vec<Timing> = cases.iter_mut().map(|c| time(c, settings)).collect();
+    let mut timings: Vec<Timing> = cases.iter_mut().map(|case| time(case, settings)).collect();
     drop(cases);
     drop(panel);
     let mut first = Case::new(

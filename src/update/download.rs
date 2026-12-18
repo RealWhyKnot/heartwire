@@ -12,8 +12,8 @@ use super::{Package, Release, agent, asset_url};
 pub(crate) fn parse_integrity(tsv: &str, archive: &str) -> Result<(String, u64), String> {
     let line = tsv
         .lines()
-        .map(|l| l.trim_end_matches('\r'))
-        .find(|l| !l.is_empty())
+        .map(|entry| entry.trim_end_matches('\r'))
+        .find(|entry| !entry.is_empty())
         .ok_or("integrity file is empty")?;
     let fields: Vec<&str> = line.split('\t').collect();
     let [hash, size, name] = fields[..] else {
@@ -26,14 +26,14 @@ pub(crate) fn parse_integrity(tsv: &str, archive: &str) -> Result<(String, u64),
         return Err(format!("integrity row names {name}, expected {archive}"));
     }
     let hash = hash.trim().to_ascii_lowercase();
-    if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err("integrity hash is not 64 hex characters".into());
     }
     let size: u64 = size
         .trim()
         .parse()
         .ok()
-        .filter(|s| *s > 0)
+        .filter(|parsed| *parsed > 0)
         .ok_or_else(|| format!("integrity size {size} is not a positive number"))?;
     Ok((hash, size))
 }
@@ -50,24 +50,26 @@ pub(crate) fn download(
     let tsv = agent
         .get(asset_url(release, &integrity)?)
         .call()
-        .map_err(|e| format!("download {integrity}: {e}. Check your connection and try again."))?
+        .map_err(|err| {
+            format!("download {integrity}: {err}. Check your connection and try again.")
+        })?
         .body_mut()
         .read_to_string()
-        .map_err(|e| {
-            format!("read downloaded integrity file {integrity}: {e}. Try the update again.")
+        .map_err(|err| {
+            format!("read downloaded integrity file {integrity}: {err}. Try the update again.")
         })?;
     let (hash, size) = parse_integrity(&tsv, &archive)?;
     if staging.exists() {
-        std::fs::remove_dir_all(staging).map_err(|e| {
+        std::fs::remove_dir_all(staging).map_err(|err| {
             format!(
-                "clear update staging folder {}: {e}. Check that the folder is writable.",
+                "clear update staging folder {}: {err}. Check that the folder is writable.",
                 staging.display()
             )
         })?;
     }
-    std::fs::create_dir_all(staging).map_err(|e| {
+    std::fs::create_dir_all(staging).map_err(|err| {
         format!(
-            "create update staging folder {}: {e}. Check that the folder is writable.",
+            "create update staging folder {}: {err}. Check that the folder is writable.",
             staging.display()
         )
     })?;
@@ -75,11 +77,13 @@ pub(crate) fn download(
     let mut response = agent
         .get(asset_url(release, &archive)?)
         .call()
-        .map_err(|e| format!("download {archive}: {e}. Check your connection and try again."))?;
+        .map_err(|err| {
+            format!("download {archive}: {err}. Check your connection and try again.")
+        })?;
     let mut reader = response.body_mut().with_config().limit(size + 1).reader();
-    let mut file = File::create(&path).map_err(|e| {
+    let mut file = File::create(&path).map_err(|err| {
         format!(
-            "create update file {}: {e}. Check that the folder is writable.",
+            "create update file {}: {err}. Check that the folder is writable.",
             path.display()
         )
     })?;
@@ -87,29 +91,31 @@ pub(crate) fn download(
     let mut buf = vec![0u8; 64 * 1024];
     let mut total = 0u64;
     loop {
-        let n = reader.read(&mut buf).map_err(|e| {
-            format!("read download stream for {archive}: {e}. Check your connection and try again.")
+        let len = reader.read(&mut buf).map_err(|err| {
+            format!(
+                "read download stream for {archive}: {err}. Check your connection and try again."
+            )
         })?;
-        if n == 0 {
+        if len == 0 {
             break;
         }
-        file.write_all(&buf[..n]).map_err(|e| {
+        file.write_all(&buf[..len]).map_err(|err| {
             format!(
-                "write update file {}: {e}. Check available disk space and folder permissions.",
+                "write update file {}: {err}. Check available disk space and folder permissions.",
                 path.display()
             )
         })?;
-        hasher.update(&buf[..n]);
-        total += u64::try_from(n).expect("the read count is at most the download buffer length");
+        hasher.update(&buf[..len]);
+        total += u64::try_from(len).expect("the read count is at most the download buffer length");
         progress(
             (total.to_f32().expect("u64 byte counts fit the f32 range")
                 / size.to_f32().expect("u64 byte counts fit the f32 range"))
             .min(1.0),
         );
     }
-    file.flush().map_err(|e| {
+    file.flush().map_err(|err| {
         format!(
-            "flush update file {}: {e}. Check available disk space and try again.",
+            "flush update file {}: {err}. Check available disk space and try again.",
             path.display()
         )
     })?;

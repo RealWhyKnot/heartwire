@@ -44,7 +44,7 @@ fn run_with_timeout(config: Config, rx: &Receiver<Event>, tx: Sender<Event>, ui:
 }
 
 fn decode(packet: &[u8]) -> (String, Arg) {
-    let end = packet.iter().position(|&b| b == 0).unwrap();
+    let end = packet.iter().position(|&byte| byte == 0).unwrap();
     let address = String::from_utf8(packet[..end].to_vec()).unwrap();
     let tag_at = (end / 4 + 1) * 4;
     let arg = match &packet[tag_at..tag_at + 2] {
@@ -97,8 +97,8 @@ fn readings_reach_osc_and_time_out() {
     let mut buf = [0u8; 128];
     let mut packets = Vec::new();
     for _ in 0..3 {
-        let n = vrchat.recv(&mut buf).unwrap();
-        packets.push(decode(&buf[..n]));
+        let len = vrchat.recv(&mut buf).unwrap();
+        packets.push(decode(&buf[..len]));
     }
     assert_eq!(
         packets[0],
@@ -115,13 +115,11 @@ fn readings_reach_osc_and_time_out() {
     tx.send(Event::Quit).unwrap();
     worker.join().unwrap();
     let views = seen.0.lock().unwrap();
-    assert!(
-        views
-            .iter()
-            .any(|v| v.connected && v.bpm == 100 && (v.percent - 0.5).abs() < f32::EPSILON)
-    );
+    assert!(views.iter().any(|view| view.connected
+        && view.bpm == 100
+        && (view.percent - 0.5).abs() < f32::EPSILON));
     assert!(!views.last().unwrap().connected);
-    assert!(views.iter().all(|v| v.bpm != 55));
+    assert!(views.iter().all(|view| view.bpm != 55));
     drop(views);
 }
 
@@ -202,7 +200,7 @@ fn the_window_updates_only_when_something_changed() {
         engine.send(status(1, "Pico on COM5"));
     }
     let views = engine.finish();
-    let bpms: Vec<u16> = views.iter().map(|v| v.bpm).collect();
+    let bpms: Vec<u16> = views.iter().map(|view| view.bpm).collect();
     assert_eq!(bpms, [0, 100, 101, 101], "start, two readings, one status");
     assert_eq!(views[3].status, "Pico on COM5");
 }
@@ -239,7 +237,7 @@ fn events_from_an_old_source_are_dropped() {
     assert!(
         views
             .iter()
-            .all(|v| v.status != "stale" && v.devices.is_empty() && v.bpm == 0)
+            .all(|view| view.status != "stale" && view.devices.is_empty() && view.bpm == 0)
     );
     assert_eq!(views.last().unwrap().status, "current");
 }
@@ -265,11 +263,13 @@ fn only_source_settings_restart_the_source() {
     engine.send(status(2, "new source"));
     let views = engine.finish();
     assert!(
-        views.iter().any(|v| (v.percent - 1.0).abs() < f32::EPSILON),
+        views
+            .iter()
+            .any(|view| (view.percent - 1.0).abs() < f32::EPSILON),
         "max_heart_rate applied"
     );
-    assert!(views.iter().any(|v| v.status == "same source"));
-    assert!(views.iter().all(|v| v.status != "old source"));
+    assert!(views.iter().any(|view| view.status == "same source"));
+    assert!(views.iter().all(|view| view.status != "old source"));
     let last = views.last().unwrap();
     assert_eq!(last.status, "new source");
     assert!(!last.connected, "a restart drops the connection");
@@ -308,8 +308,8 @@ fn osc_follows_a_new_target() {
         bpm: 100,
     });
     let mut buf = [0u8; 128];
-    let n = first.recv(&mut buf).unwrap();
-    assert_eq!(decode(&buf[..n]).1, Arg::Float(0.5));
+    let len = first.recv(&mut buf).unwrap();
+    assert_eq!(decode(&buf[..len]).1, Arg::Float(0.5));
     engine.send(Event::Config(Box::new(config(
         second.local_addr().unwrap().port(),
     ))));
@@ -317,8 +317,8 @@ fn osc_follows_a_new_target() {
         generation: 1,
         bpm: 50,
     });
-    let n = second.recv(&mut buf).unwrap();
-    assert_eq!(decode(&buf[..n]).1, Arg::Float(0.25));
+    let len = second.recv(&mut buf).unwrap();
+    assert_eq!(decode(&buf[..len]).1, Arg::Float(0.25));
     engine.finish();
 }
 
@@ -366,8 +366,8 @@ fn a_post_to_the_http_source_reaches_vrchat_then_times_out() {
     let mut buf = [0u8; 128];
     let mut packets = Vec::new();
     for _ in 0..3 {
-        let n = vrchat.recv(&mut buf).unwrap();
-        packets.push(decode(&buf[..n]));
+        let len = vrchat.recv(&mut buf).unwrap();
+        packets.push(decode(&buf[..len]));
     }
     assert_eq!(
         packets,
@@ -378,6 +378,6 @@ fn a_post_to_the_http_source_reaches_vrchat_then_times_out() {
         ]
     );
     let views = engine.finish();
-    assert!(views.iter().any(|v| v.connected && v.bpm == 150));
+    assert!(views.iter().any(|view| view.connected && view.bpm == 150));
     assert!(!views.last().unwrap().connected);
 }

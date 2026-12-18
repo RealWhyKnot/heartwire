@@ -33,9 +33,9 @@ impl App {
         app
     }
 
-    pub(super) fn with(f: impl FnOnce(&Rc<App>)) {
+    pub(super) fn with(callback: impl FnOnce(&Rc<App>)) {
         if let Some(app) = APP.with(|slot| slot.borrow().clone()) {
-            f(&app);
+            callback(&app);
         }
     }
 
@@ -92,9 +92,9 @@ impl App {
 pub(super) fn remember_steamvr_registration(state: bool) {
     let _ = slint::invoke_from_event_loop(move || {
         App::with(|app| {
-            app.edit(Duration::ZERO, |c| {
-                let changed = c.steamvr_registered != state;
-                c.steamvr_registered = state;
+            app.edit(Duration::ZERO, |config| {
+                let changed = config.steamvr_registered != state;
+                config.steamvr_registered = state;
                 changed
             });
         });
@@ -119,10 +119,12 @@ mod tests {
         let dir = scratch("edit");
         let (tx, rx) = channel();
         let app = App::install(Config::default(), Store::new(&dir), tx);
-        app.edit(Duration::ZERO, |c| c.set("max_heart_rate", "200"));
+        app.edit(Duration::ZERO, |config| config.set("max_heart_rate", "200"));
         assert!(rx.try_recv().is_err(), "unchanged");
         assert!(!dir.join("config.json").exists(), "nothing written");
-        app.edit(Duration::ZERO, |c| c.set("max_heart_rate", " 185 "));
+        app.edit(Duration::ZERO, |config| {
+            config.set("max_heart_rate", " 185 ")
+        });
         match rx.try_recv() {
             Ok(Event::Config(config)) => assert_eq!(config.max_heart_rate, 185),
             _ => panic!("the engine hears about the change"),

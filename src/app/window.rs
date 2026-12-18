@@ -15,10 +15,10 @@ pub(super) fn on_screen_after(event: &WindowEvent, current: bool) -> bool {
 pub(super) fn track_on_screen(window: &AppWindow) {
     let weak = window.as_weak();
     window.window().on_winit_window_event(move |_, event| {
-        if let Some(w) = weak.upgrade() {
-            let shown = on_screen_after(event, w.get_on_screen());
-            if shown != w.get_on_screen() {
-                w.set_on_screen(shown);
+        if let Some(window) = weak.upgrade() {
+            let shown = on_screen_after(event, window.get_on_screen());
+            if shown != window.get_on_screen() {
+                window.set_on_screen(shown);
             }
         }
         EventResult::Propagate
@@ -32,7 +32,7 @@ mod tests {
 
     #[test]
     fn minimizing_and_covering_take_the_window_off_screen() {
-        let resized = |w, h| WindowEvent::Resized(PhysicalSize::new(w, h));
+        let resized = |width, height| WindowEvent::Resized(PhysicalSize::new(width, height));
         assert!(
             !on_screen_after(&resized(0, 0), true),
             "minimized on Windows"

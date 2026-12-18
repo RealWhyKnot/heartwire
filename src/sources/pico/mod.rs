@@ -27,19 +27,19 @@ const TIMING: link::Timing = link::Timing {
 };
 
 pub(crate) fn pick(ports: &[SerialPortInfo]) -> Option<String> {
-    let usb = |p: &&SerialPortInfo| match &p.port_type {
-        SerialPortType::UsbPort(info) => Some((info.vid, info.pid)),
+    let usb = |info: &&SerialPortInfo| match &info.port_type {
+        SerialPortType::UsbPort(usb_info) => Some((usb_info.vid, usb_info.pid)),
         _ => None,
     };
     ports
         .iter()
-        .find(|p| usb(p) == Some((RP2_VID, MICROPYTHON_PID)))
+        .find(|info| usb(info) == Some((RP2_VID, MICROPYTHON_PID)))
         .or_else(|| {
             ports
                 .iter()
-                .find(|p| usb(p).is_some_and(|(vid, _)| vid == RP2_VID))
+                .find(|info| usb(info).is_some_and(|(vid, _)| vid == RP2_VID))
         })
-        .map(|p| p.port_name.clone())
+        .map(|info| info.port_name.clone())
 }
 
 pub(crate) fn find_port() -> Option<String> {
