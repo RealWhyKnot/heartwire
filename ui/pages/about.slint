@@ -27,12 +27,20 @@ export component AboutPage inherits Rectangle {
         text: "version: " + Updates.current-version;
         color: Theme.gray-500;
     }
-    Link {
+    github := Link {
         x: Theme.space-lg;
         y: 113px;
         text: "GitHub";
         clicked => {
             Navigation.open-link("https://github.com/RealWhyKnot/heartwire");
+        }
+    }
+    Link {
+        x: github.x + github.width + Theme.space-lg;
+        y: 113px;
+        text: "Support";
+        clicked => {
+            Navigation.open-link("https://whyknot.dev/supporters");
         }
     }
     Link {
