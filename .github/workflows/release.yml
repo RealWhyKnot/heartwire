@@ -45,13 +45,13 @@ jobs:
 
       - name: Resolve tag
         id: tag
-        uses: RealWhyKnot/workflows/resolve-tag@v1
+        uses: RealWhyKnot/workflows/resolve-tag@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           tag: ${{ inputs.tag || github.ref_name }}
           tag-pattern: '^v\d{4}\.\d+\.\d+\.\d+(-beta)?$'
 
       - name: Validate release version sequence
-        uses: RealWhyKnot/workflows/version-sequence@v1
+        uses: RealWhyKnot/workflows/version-sequence@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           tag: ${{ steps.tag.outputs.tag }}
 
@@ -107,7 +107,7 @@ jobs:
           sudo apt-get install -y pkg-config libudev-dev libdbus-1-dev libssl-dev libfontconfig1-dev libxkbcommon-dev
 
       - name: Set up Rust
-        uses: RealWhyKnot/workflows/setup-rust@v1
+        uses: RealWhyKnot/workflows/setup-rust@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           toolchain: '1.100.0'
           targets: ${{ matrix.target }}
@@ -139,7 +139,7 @@ jobs:
 
       - name: Install NSIS
         if: runner.os == 'Windows'
-        uses: RealWhyKnot/workflows/setup-nsis@v1
+        uses: RealWhyKnot/workflows/setup-nsis@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           version: '3.12'
 
@@ -153,7 +153,7 @@ jobs:
           ./installer/Test-Build.ps1 -Setup "dist/$name-setup.exe" -Payload "dist/$name" -Version $version
 
       - name: Checksums
-        uses: RealWhyKnot/workflows/checksums@v1
+        uses: RealWhyKnot/workflows/checksums@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           archives: |
             dist/*.${{ matrix.ext }}
@@ -194,7 +194,7 @@ jobs:
 
       - name: Hash table
         id: checksums
-        uses: RealWhyKnot/workflows/checksums@v1
+        uses: RealWhyKnot/workflows/checksums@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           archives: |
             dist/*.zip
@@ -204,7 +204,7 @@ jobs:
           sidecar: 'true'
 
       - name: Hash integrity manifests
-        uses: RealWhyKnot/workflows/checksums@v1
+        uses: RealWhyKnot/workflows/checksums@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           archives: dist/*.integrity.tsv
           manifest: 'false'
@@ -212,7 +212,7 @@ jobs:
 
       - name: Build release notes
         id: notes
-        uses: RealWhyKnot/workflows/release-notes@v1
+        uses: RealWhyKnot/workflows/release-notes@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           tag: ${{ needs.validate.outputs.tag }}
           title: Heartwire ${{ needs.validate.outputs.tag }}
@@ -229,7 +229,7 @@ jobs:
             ${{ steps.checksums.outputs.table }}
 
       - name: Publish
-        uses: RealWhyKnot/workflows/publish-release@v1
+        uses: RealWhyKnot/workflows/publish-release@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
         with:
           tag: ${{ needs.validate.outputs.tag }}
           title: Heartwire ${{ needs.validate.outputs.tag }}

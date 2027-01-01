@@ -123,20 +123,36 @@ pub(super) fn raw_reply_error(reply: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+const MAX_REPLY_BYTES: usize = 64 * 1024;
+
 fn read_until<Port: Read + ?Sized>(
     board: &mut Port,
     marker: &[u8],
     limit: Duration,
 ) -> Result<Vec<u8>, String> {
+    if marker.is_empty() {
+        return Ok(Vec::new());
+    }
     let end = Instant::now() + limit;
     let mut seen = Vec::new();
     let mut buf = [0u8; 256];
     while Instant::now() < end {
         match board.read(&mut buf) {
+            Ok(0) => {}
             Ok(len) => {
-                seen.extend_from_slice(&buf[..len]);
-                if seen.windows(marker.len()).any(|win| win == marker) {
+                let prev_len = seen.len();
+                let remaining = MAX_REPLY_BYTES.saturating_sub(prev_len);
+                let take = len.min(remaining);
+                seen.extend_from_slice(&buf[..take]);
+                let scan_start = prev_len.saturating_sub(marker.len().saturating_sub(1));
+                if seen[scan_start..]
+                    .windows(marker.len())
+                    .any(|win| win == marker)
+                {
                     return Ok(seen);
+                }
+                if seen.len() >= MAX_REPLY_BYTES {
+                    return Err("the board sent too much output without answering".into());
                 }
             }
             Err(err) if err.kind() == ErrorKind::TimedOut => {}
@@ -283,6 +299,42 @@ mod tests {
         }
         let error = upload(&mut Mute, "").unwrap_err();
         assert!(error.contains("is MicroPython installed"), "{error}");
+    }
+
+    #[test]
+    fn read_until_finds_split_marker_and_bounds_runaway_output() {
+        struct Chunked<'chunks> {
+            chunks: &'chunks [&'chunks [u8]],
+            index: usize,
+        }
+        impl Read for Chunked<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let Some(chunk) = self.chunks.get(self.index) else {
+                    return Err(ErrorKind::TimedOut.into());
+                };
+                self.index += 1;
+                let len = chunk.len().min(buf.len());
+                buf[..len].copy_from_slice(&chunk[..len]);
+                Ok(len)
+            }
+        }
+        struct Flood;
+        impl Read for Flood {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                buf.fill(b'x');
+                Ok(buf.len())
+            }
+        }
+
+        let mut split = Chunked {
+            chunks: &[b"OK\x04", b"\x04>"],
+            index: 0,
+        };
+        let reply = read_until(&mut split, b"\x04>", Duration::from_secs(1)).unwrap();
+        assert_eq!(reply, b"OK\x04\x04>");
+
+        let err = read_until(&mut Flood, b"\x04>", Duration::from_secs(1)).unwrap_err();
+        assert!(err.contains("too much output"));
     }
 
     #[test]

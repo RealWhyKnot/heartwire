@@ -91,6 +91,16 @@ pub(crate) fn matches(device: &Device, wanted: &str) -> bool {
         || device.name.to_lowercase().contains(&wanted.to_lowercase())
 }
 
+fn should_include_candidate(device: &Device, has_hr_service: bool, wanted: &str) -> bool {
+    let wanted = wanted.trim();
+    if wanted.is_empty() {
+        return has_hr_service;
+    }
+    has_hr_service
+        || device.address.eq_ignore_ascii_case(wanted)
+        || (!device.name.is_empty() && matches(device, wanted))
+}
+
 async fn find(
     ctx: &Context,
     adapter: &Adapter,
@@ -121,8 +131,8 @@ async fn find(
                 name: props.local_name.unwrap_or_default(),
                 address: identity(props.address, peripheral.id()),
             };
-            let heart_rate = wanted.is_empty() || props.services.contains(&HR_SERVICE);
-            if !heart_rate && (!matches(&device, wanted) || device.name.is_empty()) {
+            let has_hr_service = props.services.contains(&HR_SERVICE);
+            if !should_include_candidate(&device, has_hr_service, wanted) {
                 continue;
             }
             seen.push(device.clone());
@@ -281,6 +291,19 @@ mod tests {
         assert!(matches(&strap, "c0:ff:ee:00:11:22"));
         assert!(!matches(&strap, "polar"));
         assert!(!matches(&strap, "C0:FF:EE:00:11:23"));
+    }
+
+    #[test]
+    fn pinned_address_is_included_without_name_or_service_advertisement() {
+        let unnamed = device("", "C0:FF:EE:00:11:22");
+        assert!(should_include_candidate(
+            &unnamed,
+            false,
+            "c0:ff:ee:00:11:22"
+        ));
+        assert!(!should_include_candidate(&unnamed, false, "polar"));
+        assert!(!should_include_candidate(&unnamed, false, ""));
+        assert!(should_include_candidate(&unnamed, true, ""));
     }
 
     #[test]

@@ -79,6 +79,20 @@ impl Store {
         }
     }
 
+    pub(crate) fn load_existing(&self) -> Option<Config> {
+        for _ in 0..5 {
+            match std::fs::read_to_string(&self.path) {
+                Ok(text) => {
+                    let parsed = serde_json::from_str::<serde_json::Value>(&text).ok()?;
+                    return parsed.is_object().then(|| Config::from_json(&text));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            }
+        }
+        None
+    }
+
     pub(crate) fn save(&self, config: &Config) {
         let Ok(mut text) = serde_json::to_string_pretty(config) else {
             return;
@@ -140,6 +154,22 @@ mod tests {
         let store = Store::new(&scratch.0.join("heartwire"));
         assert!(store.load().hr_osc.is_some());
         assert!(store.load().hr_osc.is_none());
+    }
+
+    #[test]
+    fn load_existing_returns_none_when_missing_or_corrupt() {
+        let scratch = Scratch::new("load-existing");
+        let dir = scratch.0.join("heartwire");
+        let store = Store::new(&dir);
+        assert!(store.load_existing().is_none());
+
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("config.json"), "{truncated").unwrap();
+        assert!(store.load_existing().is_none());
+
+        std::fs::write(dir.join("config.json"), r#"{"osc_client_port":9123}"#).unwrap();
+        let loaded = store.load_existing().expect("valid json object loads");
+        assert_eq!(loaded.osc_client_port, 9123);
     }
 
     #[test]

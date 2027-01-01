@@ -17,21 +17,65 @@ fn entry() -> PathBuf {
 }
 
 #[cfg(target_os = "macos")]
+fn escape_xml(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&apos;"),
+            _ => escaped.push(ch),
+        }
+    }
+    escaped
+}
+
+#[cfg(target_os = "macos")]
 fn render(command: &str) -> String {
     let exe = super::launch_command()
-        .map(|c| c.0.display().to_string())
+        .map(|c| escape_xml(&c.0.display().to_string()))
         .unwrap_or_default();
+    let flag = escape_xml(super::MINIMIZED_FLAG);
     let _ = command;
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key>\n  <string>dev.whyknot.heartwire</string>\n  <key>ProgramArguments</key>\n  <array>\n    <string>{exe}</string>\n    <string>{}</string>\n  </array>\n  <key>RunAtLoad</key>\n  <true/>\n</dict>\n</plist>\n",
-        super::MINIMIZED_FLAG
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>Label</key>\n  <string>dev.whyknot.heartwire</string>\n  <key>ProgramArguments</key>\n  <array>\n    <string>{exe}</string>\n    <string>{flag}</string>\n  </array>\n  <key>RunAtLoad</key>\n  <true/>\n</dict>\n</plist>\n",
     )
 }
 
 #[cfg(not(target_os = "macos"))]
+fn escape_desktop_arg(arg: &str) -> String {
+    let mut escaped = String::with_capacity(arg.len() + 2);
+    escaped.push('"');
+    for ch in arg.chars() {
+        match ch {
+            '\\' | '"' | '$' | '`' => {
+                escaped.push('\\');
+                escaped.push(ch);
+            }
+            '%' => escaped.push_str("%%"),
+            _ => escaped.push(ch),
+        }
+    }
+    escaped.push('"');
+    escaped
+}
+
+#[cfg(not(target_os = "macos"))]
 fn render(command: &str) -> String {
+    let exec = super::launch_command().map_or_else(
+        || command.to_owned(),
+        |(exe, _)| {
+            format!(
+                "{} {}",
+                escape_desktop_arg(&exe.display().to_string()),
+                super::MINIMIZED_FLAG
+            )
+        },
+    );
     format!(
-        "[Desktop Entry]\nType=Application\nName=Heartwire\nExec={command}\nX-GNOME-Autostart-enabled=true\n"
+        "[Desktop Entry]\nType=Application\nName=Heartwire\nExec={exec}\nX-GNOME-Autostart-enabled=true\n"
     )
 }
 

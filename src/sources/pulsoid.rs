@@ -130,6 +130,14 @@ fn connect(ctx: &Context, host: &str, port: u16) -> std::io::Result<TcpStream> {
     Err(last)
 }
 
+struct WakeGuard<'ctx>(&'ctx Context);
+
+impl Drop for WakeGuard<'_> {
+    fn drop(&mut self) {
+        self.0.set_wake(Wake::None);
+    }
+}
+
 fn listen(ctx: &Context, url: &str) {
     let Ok(request) = tungstenite::client::IntoClientRequest::into_client_request(url) else {
         ctx.status("Pulsoid sent a bad socket address");
@@ -148,9 +156,10 @@ fn listen(ctx: &Context, url: &str) {
         }
     };
     let _ = tcp.set_read_timeout(Some(SILENCE));
-    if let Ok(clone) = tcp.try_clone() {
+    let wake_guard = tcp.try_clone().ok().map(|clone| {
         ctx.set_wake(Wake::Shutdown(clone));
-    }
+        WakeGuard(ctx)
+    });
     let mut socket = match tungstenite::client_tls(request, tcp) {
         Ok((socket, _)) => socket,
         Err(error) => {
@@ -178,7 +187,7 @@ fn listen(ctx: &Context, url: &str) {
             }
         }
     }
-    ctx.set_wake(Wake::None);
+    drop(wake_guard);
     if !ctx.stopped() {
         ctx.status("Pulsoid disconnected, retrying");
     }

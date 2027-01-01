@@ -2,6 +2,7 @@ use num_traits::ToPrimitive;
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -48,7 +49,27 @@ fn check(window: &AppWindow, pending: Pending, skipped: String) {
         );
 }
 
-fn install(window: &AppWindow, pending: &Pending, staging: PathBuf, log_path: PathBuf) {
+struct InstallGuard(Arc<AtomicBool>);
+
+impl Drop for InstallGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+fn begin_install(busy: &Arc<AtomicBool>) -> Option<InstallGuard> {
+    busy.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .ok()
+        .map(|_| InstallGuard(Arc::clone(busy)))
+}
+
+fn install(
+    window: &AppWindow,
+    pending: &Pending,
+    busy: &Arc<AtomicBool>,
+    staging: PathBuf,
+    log_path: PathBuf,
+) {
     let Some(release) = pending
         .lock()
         .expect("release storage stays valid unless its holder panics")
@@ -56,13 +77,17 @@ fn install(window: &AppWindow, pending: &Pending, staging: PathBuf, log_path: Pa
     else {
         return;
     };
+    let Some(guard) = begin_install(busy) else {
+        return;
+    };
     let updates = window.global::<Updates>();
     updates.set_busy(true);
     updates.set_state("Downloading...".into());
     let weak = window.as_weak();
-    let _ = std::thread::Builder::new()
+    let spawn = std::thread::Builder::new()
         .name("update".into())
         .spawn(move || {
+            let _guard = guard;
             let shown = Mutex::new(-1i32);
             let progress = |fraction: f32| {
                 let percent = (fraction * 100.0)
@@ -99,10 +124,16 @@ fn install(window: &AppWindow, pending: &Pending, staging: PathBuf, log_path: Pa
                 }
             }
         });
+    if let Err(error) = spawn {
+        tracing::error!(error = %error, "update thread spawn failed: {error}");
+        updates.set_busy(false);
+        updates.set_state(format!("Update failed: {error}").into());
+    }
 }
 
 pub(super) fn bind(window: &AppWindow, app: &Rc<App>, dir: &Path, config: &Config) {
     let pending: Pending = Arc::default();
+    let busy = Arc::new(AtomicBool::new(false));
     let updates = window.global::<Updates>();
     {
         let weak = window.as_weak();
@@ -137,15 +168,30 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, dir: &Path, config: &Confi
     {
         let weak = window.as_weak();
         let pending = std::sync::Arc::clone(&pending);
+        let busy = Arc::clone(&busy);
         let staging = dir.join("update");
         let log_path = dir.join("heartwire.log");
         updates.on_update_now(move || {
             if let Some(window) = weak.upgrade() {
-                install(&window, &pending, staging.clone(), log_path.clone());
+                install(&window, &pending, &busy, staging.clone(), log_path.clone());
             }
         });
     }
     if config.check_updates && Channel::current() != Channel::Dev {
         check(window, pending, config.skipped_update.clone());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn begin_install_blocks_concurrent_attempts_until_guard_drops() {
+        let busy = Arc::new(AtomicBool::new(false));
+        let guard = begin_install(&busy).expect("first install acquires busy lock");
+        assert!(begin_install(&busy).is_none());
+        drop(guard);
+        assert!(begin_install(&busy).is_some());
     }
 }

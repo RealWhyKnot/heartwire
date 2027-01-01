@@ -80,8 +80,28 @@ pub(crate) fn download(
         .map_err(|err| {
             format!("download {archive}: {err}. Check your connection and try again.")
         })?;
-    let mut reader = response.body_mut().with_config().limit(size + 1).reader();
-    let mut file = File::create(&path).map_err(|err| {
+    let mut reader = response
+        .body_mut()
+        .with_config()
+        .limit(size.saturating_add(1))
+        .reader();
+    let result = write_and_verify(&mut reader, &path, &archive, size, &hash, progress);
+    if result.is_err() {
+        let _ = std::fs::remove_file(&path);
+    }
+    result?;
+    Ok(path)
+}
+
+fn write_and_verify<Reader: Read>(
+    reader: &mut Reader,
+    path: &Path,
+    archive: &str,
+    size: u64,
+    hash: &str,
+    progress: &dyn Fn(f32),
+) -> Result<(), String> {
+    let mut file = File::create(path).map_err(|err| {
         format!(
             "create update file {}: {err}. Check that the folder is writable.",
             path.display()
@@ -132,7 +152,7 @@ pub(crate) fn download(
     if actual != hash {
         return Err(format!("{archive} sha256 {actual} does not match {hash}"));
     }
-    Ok(path)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -151,6 +171,47 @@ mod tests {
         assert!(parse_integrity(&format!("{hash}\t0\tapp.zip"), "app.zip").is_err());
         assert!(parse_integrity("xyz\t5\tapp.zip", "app.zip").is_err());
         assert!(parse_integrity(&format!("{hash}\t5"), "app.zip").is_err());
+    }
+
+    #[test]
+    fn write_and_verify_rejects_mismatched_size_or_hash() {
+        let dir = scratch("verify");
+        let path = dir.join("app.zip");
+        let payload = b"hello world";
+        let expected_hash = Sha256::digest(payload)
+            .iter()
+            .fold(String::new(), |mut hex, byte| {
+                write!(hex, "{byte:02x}").expect("writing to a String cannot fail");
+                hex
+            });
+        let mut ok_reader: &[u8] = payload;
+        write_and_verify(
+            &mut ok_reader,
+            &path,
+            "app.zip",
+            u64::try_from(payload.len()).expect("small slice len fits u64"),
+            &expected_hash,
+            &|_| {},
+        )
+        .unwrap();
+
+        let mut bad_hash: &[u8] = payload;
+        let err = write_and_verify(
+            &mut bad_hash,
+            &path,
+            "app.zip",
+            u64::try_from(payload.len()).expect("small slice len fits u64"),
+            &"0".repeat(64),
+            &|_| {},
+        )
+        .unwrap_err();
+        assert!(err.contains("does not match"));
+
+        let mut bad_size: &[u8] = payload;
+        let err = write_and_verify(&mut bad_size, &path, "app.zip", 99, &expected_hash, &|_| {})
+            .unwrap_err();
+        assert!(err.contains("expected 99"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

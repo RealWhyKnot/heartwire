@@ -7,6 +7,8 @@ from machine import Pin
 
 HR_SERVICE = bluetooth.UUID(0x180D)
 HR_MEASUREMENT = bluetooth.UUID(0x2A37)
+MIN_PACKET_8BIT = 2
+MIN_PACKET_16BIT = 3
 
 try:
     from hr_config import DEVICE_NAME
@@ -25,8 +27,15 @@ def set_led(*, on: bool) -> None:
 
 
 def read_bpm(data: bytes) -> int | None:
+    if len(data) < MIN_PACKET_8BIT:
+        return None
     flags = data[0]
-    bpm = data[1] | (data[2] << 8) if flags & 0x01 else data[1]
+    if flags & 0x01:
+        if len(data) < MIN_PACKET_16BIT:
+            return None
+        bpm = data[1] | (data[2] << 8)
+    else:
+        bpm = data[1]
     contact_supported = flags & 0x04
     contact_detected = flags & 0x02
     if contact_supported and not contact_detected:
@@ -52,7 +61,13 @@ async def stream(device: aioble.Device) -> None:
     connection = await device.connect(timeout_ms=10000)
     async with connection:
         service = await connection.service(HR_SERVICE)
+        if service is None:
+            message = "heart rate service missing"
+            raise ValueError(message)
         characteristic = await service.characteristic(HR_MEASUREMENT)
+        if characteristic is None:
+            message = "heart rate characteristic missing"
+            raise ValueError(message)
         await characteristic.subscribe(notify=True)
         sys.stdout.write("# subscribed\n")
         set_led(on=True)

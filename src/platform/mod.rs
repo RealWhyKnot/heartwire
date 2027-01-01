@@ -4,6 +4,8 @@ pub(crate) mod serial_port;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
+mod windows_handles;
+#[cfg(windows)]
 mod windows_serial;
 
 use std::path::PathBuf;

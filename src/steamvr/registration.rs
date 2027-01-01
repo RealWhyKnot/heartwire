@@ -152,15 +152,30 @@ fn plan(manifest: &Path, registered: &[PathBuf], key_of: &dyn Fn(&Path) -> Optio
 }
 
 fn remember(data_dir: &Path, registered: bool) {
-    if !data_dir.join("config.json").is_file() {
-        return;
-    }
     let store = Store::new(data_dir);
-    let mut config = store.load().config;
+    let Some(mut config) = store.load_existing() else {
+        return;
+    };
     if config.steamvr_registered != registered {
         config.steamvr_registered = registered;
         store.save(&config);
     }
+}
+
+fn find_registered_manifests(
+    exe_dir: Option<&Path>,
+    data_dir: &Path,
+    registered: &[PathBuf],
+) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for dir in [exe_dir, Some(data_dir)].into_iter().flatten() {
+        if let Some(stored) = plan(&dir.join(MANIFEST), registered, &|_| None).ours
+            && !found.iter().any(|existing| same_path(existing, &stored))
+        {
+            found.push(stored);
+        }
+    }
+    found
 }
 
 fn connect() -> Result<OpenVr, i32> {
@@ -218,32 +233,33 @@ pub(super) fn unregister_for_setup(data_dir: &Path) -> i32 {
     let Some(registered) = registered() else {
         return OK;
     };
-    let Some(dir) = std::env::current_exe()
+    let exe_dir = std::env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().map(Path::to_path_buf))
-    else {
-        return FAILED;
-    };
-    let Some(stored) = plan(&dir.join(MANIFEST), &registered, &|_| None).ours else {
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let manifests = find_registered_manifests(exe_dir.as_deref(), data_dir, &registered);
+    if manifests.is_empty() {
         return OK;
-    };
+    }
     let vr = match connect() {
         Ok(vr) => vr,
         Err(code) => return code,
     };
-    let error = match vr.applications() {
-        Ok(apps) => apps.remove_manifest(&stored),
+    let apps = match vr.applications() {
+        Ok(apps) => apps,
         Err(error) => {
             tracing::warn!(error = %error, "steamvr: {error}");
             return FAILED;
         }
     };
-    if error != 0 {
-        tracing::warn!(error = %error, "steamvr: removing {} failed ({error})", stored.display());
-        return FAILED;
+    for stored in &manifests {
+        let error = apps.remove_manifest(stored);
+        if error != 0 {
+            tracing::warn!(error = %error, "steamvr: removing {} failed ({error})", stored.display());
+            return FAILED;
+        }
+        tracing::info!("steamvr: removed {} for the uninstaller", stored.display());
     }
     remember(data_dir, false);
-    tracing::info!("steamvr: removed {} for the uninstaller", stored.display());
     OK
 }
 
@@ -368,6 +384,38 @@ mod tests {
             serde_json::to_value(&config).unwrap()
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn remembering_skips_corrupt_config_without_clobbering() {
+        let dir = scratch("remember-corrupt");
+        let path = dir.join("config.json");
+        std::fs::write(&path, "{broken").unwrap();
+        remember(&dir, false);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn find_registered_manifests_checks_both_exe_and_data_dirs() {
+        let exe_dir = Path::new(r"C:\Program Files\Heartwire");
+        let data_dir = Path::new(r"C:\Users\me\AppData\Roaming\heartwire");
+        let data_manifest = data_dir.join(MANIFEST);
+        let exe_manifest = exe_dir.join(MANIFEST);
+        let registered = vec![data_manifest.clone()];
+        assert_eq!(
+            find_registered_manifests(Some(exe_dir), data_dir, &registered),
+            vec![data_manifest.clone()]
+        );
+        let both = vec![exe_manifest, data_manifest.clone()];
+        assert_eq!(
+            find_registered_manifests(Some(exe_dir), data_dir, &both),
+            both
+        );
+        assert_eq!(
+            find_registered_manifests(Some(data_dir), data_dir, &registered),
+            vec![data_manifest]
+        );
     }
 
     #[test]

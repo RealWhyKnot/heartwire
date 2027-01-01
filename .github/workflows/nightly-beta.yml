@@ -12,7 +12,7 @@ jobs:
   tag:
     permissions:
       contents: write
-    uses: RealWhyKnot/workflows/.github/workflows/nightly-beta.yml@v1
+    uses: RealWhyKnot/workflows/.github/workflows/nightly-beta.yml@f3f6135c86057957ccf66079f7d58f3905564d50 # v1
     with:
       ignore-paths: |
         assets/**
