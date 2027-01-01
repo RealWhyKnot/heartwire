@@ -53,6 +53,35 @@ impl Service {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "bool", into = "bool")]
+pub(crate) enum PortReclaim {
+    Disabled,
+    Enabled,
+}
+
+impl PortReclaim {
+    pub(crate) fn is_enabled(self) -> bool {
+        self == Self::Enabled
+    }
+}
+
+impl From<bool> for PortReclaim {
+    fn from(enabled: bool) -> Self {
+        if enabled {
+            Self::Enabled
+        } else {
+            Self::Disabled
+        }
+    }
+}
+
+impl From<PortReclaim> for bool {
+    fn from(mode: PortReclaim) -> Self {
+        mode.is_enabled()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Config {
     pub service_type: Service,
@@ -66,6 +95,7 @@ pub(crate) struct Config {
     pub osc_client_port: u16,
     pub bluetooth_device: String,
     pub pico_strap_name: String,
+    pub pico_reclaim_port: PortReclaim,
     pub check_updates: bool,
     pub skipped_update: String,
     pub steamvr_autostart: bool,
@@ -86,6 +116,7 @@ impl Default for Config {
             osc_client_port: 9000,
             bluetooth_device: String::new(),
             pico_strap_name: String::new(),
+            pico_reclaim_port: PortReclaim::Enabled,
             check_updates: true,
             skipped_update: String::new(),
             steamvr_autostart: false,
@@ -174,12 +205,13 @@ impl Config {
         }
     }
 
-    pub(crate) fn source_key(&self) -> (Service, u16, &str, &str) {
+    pub(crate) fn source_key(&self) -> (Service, u16, &str, &str, PortReclaim) {
         (
             self.service_type,
             self.http_server_port,
             self.stromno_widget_id.trim(),
             self.bluetooth_device.trim(),
+            self.pico_reclaim_port,
         )
     }
 }
@@ -366,5 +398,22 @@ mod tests {
         let text = serde_json::to_string(&config).unwrap();
         assert!(text.contains(r#""service_type":"stromno""#));
         assert_eq!(Config::from_json(&text), config);
+    }
+
+    #[test]
+    fn pico_reclaim_defaults_on_round_trips_and_changes_source_key() {
+        let default = Config::default();
+        assert_eq!(default.pico_reclaim_port, PortReclaim::Enabled);
+        let disabled = Config::from_json(r#"{"pico_reclaim_port":false}"#);
+        assert_eq!(disabled.pico_reclaim_port, PortReclaim::Disabled);
+        assert_ne!(default.source_key(), disabled.source_key());
+        let json = serde_json::to_string(&disabled).unwrap();
+        assert!(json.contains(r#""pico_reclaim_port":false"#));
+        assert_eq!(
+            Config::from_json(&json).pico_reclaim_port,
+            PortReclaim::Disabled
+        );
+        let bad_type = Config::from_json(r#"{"pico_reclaim_port":"no"}"#);
+        assert_eq!(bad_type.pico_reclaim_port, PortReclaim::Enabled);
     }
 }

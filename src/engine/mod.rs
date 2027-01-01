@@ -113,7 +113,11 @@ impl<Sink: Ui, Clock: Fn() -> Instant> Engine<Sink, Clock> {
             Some(port) => {
                 self.view.notice = format!("Installing on {port}...");
                 self.ui.show(&self.view);
-                match sources::pico::install(&port, &self.config.pico_strap_name) {
+                match sources::pico::install(
+                    &port,
+                    &self.config.pico_strap_name,
+                    self.config.pico_reclaim_port,
+                ) {
                     Ok(()) => {
                         tracing::info!(port = %port, "firmware installed on {port}");
                         format!("Installed on {port}")

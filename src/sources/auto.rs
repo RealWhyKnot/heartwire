@@ -1,13 +1,14 @@
 use std::time::{Duration, Instant};
 
 use super::{Context, ble, pico};
+use crate::config::PortReclaim;
 
-pub(super) fn run(ctx: &Context, device: &str) {
+pub(super) fn run(ctx: &Context, device: &str, reclaim: PortReclaim) {
     let mut bluetooth_retry = Instant::now();
     let mut watch = pico::PortWatch::default();
     while !ctx.stopped() {
         if let Some(port) = watch.find() {
-            pico::session(ctx, &port);
+            pico::session(ctx, &port, reclaim);
             watch.forget();
             continue;
         }

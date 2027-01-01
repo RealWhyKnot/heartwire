@@ -2,14 +2,23 @@ use std::fmt::Write as _;
 use std::io::{ErrorKind, Read, Write};
 use std::time::{Duration, Instant};
 
-use super::open;
+use super::open_port;
+use crate::config::PortReclaim;
 
 pub(crate) const FIRMWARE_MAIN: &str = include_str!("../../../firmware/main.py");
 
 const RAW_PROMPT: &[u8] = b"raw REPL; CTRL-B to exit\r\n>";
 
-pub(crate) fn install(port: &str, strap_name: &str) -> Result<(), String> {
-    let mut serial = open(port).map_err(|err| format!("{port}: {err}"))?;
+pub(crate) fn install(port: &str, strap_name: &str, reclaim: PortReclaim) -> Result<(), String> {
+    let opened = open_port(port, reclaim, |delay| {
+        std::thread::sleep(delay);
+        true
+    })
+    .map_err(|failure| failure.status)?;
+    if let Some(names) = opened.reclaimed_from {
+        tracing::info!(port = %port, holder = %names, "pico reclaimed {port} from {names}");
+    }
+    let mut serial = opened.port;
     serial
         .set_timeout(Duration::from_millis(200))
         .map_err(|err| {
@@ -280,9 +289,9 @@ mod tests {
     #[ignore = "writes the firmware to the Pico plugged into this computer"]
     fn installs_on_the_connected_pico() {
         let port = super::super::find_port().expect("a Pico is plugged in");
-        install(&port, "").expect("the firmware installs");
+        install(&port, "", PortReclaim::Enabled).expect("the firmware installs");
         std::thread::sleep(Duration::from_secs(2));
-        let mut serial = open(&port).expect("the board comes back after the reset");
+        let mut serial = super::super::open(&port).expect("the board comes back after the reset");
         let reply = read_until(&mut *serial, b"\n#", Duration::from_secs(25))
             .or_else(|_| read_until(&mut *serial, b"\r\n", Duration::from_secs(5)))
             .expect("the firmware prints a line");

@@ -92,3 +92,57 @@ pub(crate) fn open_url(url: &str) {
 pub(crate) fn focus_existing(_title: &str) -> bool {
     false
 }
+
+pub(crate) fn serial_port_exists(port: &str) -> bool {
+    std::path::Path::new(port).exists()
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn find_port_holders(port: &str) -> Vec<super::serial_port::PortHolder> {
+    let Ok(target) = std::fs::canonicalize(port) else {
+        return Vec::new();
+    };
+    let current_pid = std::process::id();
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    let mut holders = Vec::new();
+    for entry in entries.flatten() {
+        let Some(process_id) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        if process_id == current_pid {
+            continue;
+        }
+        let proc_dir = entry.path();
+        let Ok(descriptors) = std::fs::read_dir(proc_dir.join("fd")) else {
+            continue;
+        };
+        let holds_port = descriptors
+            .flatten()
+            .any(|descriptor| std::fs::read_link(descriptor.path()).ok().as_ref() == Some(&target));
+        if holds_port {
+            let raw_name = std::fs::read_to_string(proc_dir.join("comm")).unwrap_or_default();
+            let cleaned = super::serial_port::display_process_name(&raw_name);
+            let process_name = if cleaned.is_empty() {
+                format!("PID {process_id}")
+            } else {
+                cleaned
+            };
+            holders.push(super::serial_port::PortHolder {
+                process_id,
+                process_name,
+            });
+        }
+    }
+    super::serial_port::dedup_holders(holders)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn find_port_holders(_port: &str) -> Vec<super::serial_port::PortHolder> {
+    Vec::new()
+}

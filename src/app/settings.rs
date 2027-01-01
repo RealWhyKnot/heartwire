@@ -5,7 +5,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use super::devices;
 use super::state::App;
-use crate::config::{Config, Service};
+use crate::config::{Config, PortReclaim, Service};
 use crate::engine::{self, Event};
 use crate::ui::{AppWindow, HeartRate, Navigation, Settings, Updates};
 use crate::{platform, steamvr, version};
@@ -31,6 +31,8 @@ pub(super) fn load(window: &AppWindow, config: &Config) {
     settings.set_path_percent(config.osc_path_percent.as_str().into());
     settings.set_max_heart_rate(config.max_heart_rate.to_string().into());
     settings.set_pico_strap(config.pico_strap_name.as_str().into());
+    settings.set_pico_reclaim(config.pico_reclaim_port.is_enabled());
+    settings.set_pico_reclaim_supported(platform::serial_port::RECLAIM_SUPPORTED);
     settings.set_check_updates(config.check_updates);
     settings.set_steamvr(config.steamvr_autostart);
     settings.set_steamvr_supported(steamvr::SUPPORTED);
@@ -115,6 +117,17 @@ pub(super) fn bind(window: &AppWindow, app: &Rc<App>, vr: steamvr::Sender) {
             app.edit(Duration::ZERO, |config| {
                 config.check_updates = on;
                 true
+            });
+        });
+    }
+    {
+        let app = std::rc::Rc::clone(app);
+        settings.on_pico_reclaim_toggled(move |on| {
+            let mode = PortReclaim::from(on);
+            app.edit(Duration::ZERO, |config| {
+                let changed = config.pico_reclaim_port != mode;
+                config.pico_reclaim_port = mode;
+                changed
             });
         });
     }

@@ -35,6 +35,8 @@ export global Settings {
     in-out property <string> path-percent;
     in-out property <string> max-heart-rate;
     in-out property <string> pico-strap;
+    in-out property <bool> pico-reclaim;
+    in-out property <bool> pico-reclaim-supported;
 
     out property <bool> uses-bluetooth: self.service == 0 || self.service == 1;
     out property <bool> uses-pico: self.service == 0 || self.service == 2;
@@ -47,6 +49,7 @@ export global Settings {
     callback autostart-toggled(bool);
     callback steamvr-toggled(bool);
     callback updates-toggled(bool);
+    callback pico-reclaim-toggled(bool);
     callback restart-source();
     callback install-firmware();
 }

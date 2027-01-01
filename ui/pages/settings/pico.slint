@@ -1,7 +1,7 @@
 import { HeartRate, Settings } from "../../state.slint";
 import { Theme } from "../../theme.slint";
+import { Check } from "../../widgets/check.slint";
 import { Field } from "../../widgets/field.slint";
-import { GroupGap } from "../../widgets/group-gap.slint";
 import { Label } from "../../widgets/label.slint";
 import { SmallButton } from "../../widgets/small-button.slint";
 
@@ -16,7 +16,13 @@ export component PicoTab inherits VerticalLayout {
         color: Theme.gray-400;
         wrap: word-wrap;
     }
-    GroupGap { }
+    if Settings.pico-reclaim-supported: Check {
+        text: "Reclaim busy port";
+        checked <=> Settings.pico-reclaim;
+        toggled(on) => {
+            Settings.pico-reclaim-toggled(on);
+        }
+    }
     Label {
         text: "Strap Name (optional):";
     }
@@ -35,7 +41,7 @@ export component PicoTab inherits VerticalLayout {
     }
     notice := Text {
         font-size: Theme.font-xs;
-        text: HeartRate.notice == "" ? "The board needs MicroPython first." : HeartRate.notice;
+        text: HeartRate.notice == "" ? "Needs MicroPython first." : HeartRate.notice;
         color: Theme.gray-500;
         wrap: word-wrap;
     }
